@@ -1,0 +1,67 @@
+﻿run_id,script,host,status,main_metric
+20261207-211228_setup_envs_core,setup_envs,<local-pc>,ok,
+20261207-211245_setup_envs_torchvision,setup_envs,<local-pc>,ok,
+20261207-211259_setup_envs_rfdetr,setup_envs,<local-pc>,ok,
+20261207-211313_setup_envs_yolox,setup_envs,<local-pc>,ok,
+20261207-211326_setup_envs_dfine,setup_envs,<local-pc>,ok,
+20261207-211050_migrate_v1_to_v2,migrate,<local-pc>,ok,v1 archived; data/weights/uv cache moved to v2; 5 venvs rebuilt offline
+20261207-212736_restructure_v2,restructure_v2,<local-pc>,ok,15->9 top-level dirs
+20261207-214100_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-214108_server_setup,server_setup,<server-host>,ok,venvs: core torchvision rfdetr yolox dfine
+20261207-214044_server_push-data,server_push-data,<server-host>,ok,data pushed in 1127 s
+20261207-215941_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220434_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220447_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220451_server_run,server_run,<server-host>,ok,started q1
+20261207-220724_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220728_server_run,server_run,<server-host>,ok,started q1-dfine
+20261207-144111_setup_envs_core,setup_envs,00a97f62f59c,ok,
+20261207-144116_setup_envs_torchvision,setup_envs,00a97f62f59c,ok,
+20261207-144150_setup_envs_rfdetr,setup_envs,00a97f62f59c,ok,
+20261207-144226_setup_envs_yolox,setup_envs,00a97f62f59c,ok,
+20261207-144301_setup_envs_dfine,setup_envs,00a97f62f59c,ok,
+20261207-150454_make_splits_v2,make_splits,00a97f62f59c,ok,U=70000 V=2018 T=7943
+20261207-150510_predict_c1_frcnn-V-orig-q1,predict,00a97f62f59c,ok,"31.31 img/s, 78.7 dets/img, mAP=0.1701, mAP_mapped8=0.2104"
+20261207-150638_predict_c2_yolox-V-orig-q1,predict,00a97f62f59c,ok,"202.73 img/s, 19.0 dets/img, mAP=0.1537, mAP_mapped8=0.1903"
+20261207-150654_predict_c3_dfine-V-orig-q1,predict,00a97f62f59c,failed,
+20261207-150731_predict_c3_dfine-V-orig-q1,predict,00a97f62f59c,ok,"95.32 img/s, 169.5 dets/img, mAP=0.2000, mAP_mapped8=0.2448"
+20261207-220815_server_pull,server_pull,<server-host>,ok,pulled; 10 new index rows
+20261207-220850_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220854_server_run,server_run,<server-host>,ok,started q2
+20261207-220952_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-220958_server_run,server_run,<server-host>,ok,started embed-smoke
+20261207-221019_server_run,server_run,<server-host>,ok,started embed
+20261207-221335_score_V-smoke,score,<local-pc>,ok,"300 images, rho(S_cmt, CNT)=0.54"
+20261207-221401_score_V-smoke,score,<local-pc>,ok,"300 images, rho(S_cmt, CNT)=0.54"
+20261207-221456_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-221500_server_run,server_run,<server-host>,ok,started q3-smoke
+20261207-221609_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261207-221614_server_run,server_run,<server-host>,ok,started q3
+20261207-150454_make_splits_v2,make_splits,00a97f62f59c,ok,U=70000 V=2018 T=7943
+20261207-150510_predict_c1_frcnn-V-orig-q1,predict,00a97f62f59c,ok,"31.31 img/s, 78.7 dets/img, mAP=0.1701, mAP_mapped8=0.2104"
+20261207-150638_predict_c2_yolox-V-orig-q1,predict,00a97f62f59c,ok,"202.73 img/s, 19.0 dets/img, mAP=0.1537, mAP_mapped8=0.1903"
+20261207-150654_predict_c3_dfine-V-orig-q1,predict,00a97f62f59c,failed,
+20261207-150731_predict_c3_dfine-V-orig-q1,predict,00a97f62f59c,ok,"95.32 img/s, 169.5 dets/img, mAP=0.2000, mAP_mapped8=0.2448"
+20261207-151003_embed_dinov2_vits14-V,embed,00a97f62f59c,ok,"500 x 384, 109 img/s"
+20261207-151504_score_V-smoke,score,00a97f62f59c,ok,"2018 images, rho(S_cmt, CNT)=0.63"
+20261207-151516_embed_dinov2_vits14-V,embed,00a97f62f59c,ok,"2018 x 384, 66 img/s"
+20261207-151554_select_V-smoke,select,00a97f62f59c,ok,"17 lists locked; cmt-div_200: 4937 boxes, isobox RND 284 images"
+20261207-151023_embed_dinov2_vits14-U,embed,00a97f62f59c,ok,"70000 x 384, 148 img/s"
+20261207-150857_predict_c2_yolox-U-orig-q2,predict,00a97f62f59c,ok,"109.2 img/s, 19.0 dets/img"
+20261207-152000_predict_c2_yolox-U-hflip-q2,predict,00a97f62f59c,ok,"209.86 img/s, 19.0 dets/img"
+20261207-152556_predict_c3_dfine-U-orig-q2,predict,00a97f62f59c,ok,"105.8 img/s, 170.6 dets/img"
+20261207-153731_predict_c3_dfine-U-hflip-q2,predict,00a97f62f59c,ok,"105.68 img/s, 170.6 dets/img"
+20261207-154908_predict_c1_frcnn-U-orig-q2,predict,00a97f62f59c,ok,"30.42 img/s, 78.4 dets/img"
+20261207-162757_predict_c1_frcnn-U-hflip-q2,predict,00a97f62f59c,ok,"30.47 img/s, 78.4 dets/img"
+20261207-170717_score_U-q3,score,00a97f62f59c,ok,"70000 images, rho(S_cmt, CNT)=0.62"
+20261207-171006_select_U-q3,select,00a97f62f59c,ok,"25 lists locked; cmt-div_10000: 237558 boxes, isobox RND 12905 images"
+20261208-001039_server_pull,server_pull,<server-host>,ok,pulled; 18 new index rows
+20261208-001636_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261208-001642_server_run,server_run,<server-host>,ok,started q4-smoke
+20261208-001918_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261208-001922_server_run,server_run,<server-host>,ok,started q4
+20261208-004751_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261208-004756_server_run,server_run,<server-host>,ok,started q5
+20261208-004807_server_push-code,server_push-code,<server-host>,ok,code pushed
+20261208-004813_server_run,server_run,<server-host>,ok,started q5
+20261208-141439_server_run,server_run,<server-host>,ok,started q5r

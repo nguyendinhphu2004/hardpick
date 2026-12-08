@@ -1,0 +1,3 @@
+# Vast.ai CLI (rent GPU instances, decision D14). No torch: it only drives the cloud API.
+# API key lives outside the repo (vastai set api-key -> ~/.config/vastai/vast_api_key), never in chat or logs.
+vastai

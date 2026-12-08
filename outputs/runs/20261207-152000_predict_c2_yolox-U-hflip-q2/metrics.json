@@ -1,0 +1,12 @@
+{
+  "predict": {
+    "n_images": 70000,
+    "wall_s": 333.6,
+    "img_per_s": 209.86,
+    "model_ms_per_img": 4.7,
+    "peak_vram_gb": 0.45,
+    "n_dets": 1330399,
+    "dets_per_img": 19.0,
+    "cache": "/workspace/demo-proj-v2/outputs/cache/c2_yolox/U_hflip_q2.parquet"
+  }
+}

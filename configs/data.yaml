@@ -1,0 +1,35 @@
+# BDD100K det_20 -> project taxonomy and GT validity rules (docs/references/tuan-04.md, "Định nghĩa ca khó").
+classes: [pedestrian, rider, car, truck, bus, train, motorcycle, bicycle, traffic light, traffic sign]
+
+# Map label names found in other label versions (2018 labels, mirrors) onto the 10 classes.
+# null = drop. Applied before any clustering / matching.
+name_map:
+  person: pedestrian
+  bike: bicycle
+  motor: motorcycle
+  other person: null
+  other vehicle: null
+  trailer: null
+
+image_size: [1280, 720]   # (W, H) of every BDD100K image; all caches use these pixel coordinates
+
+label_source: bdd2018      # official 2018 per-image JSON (decision D6); det_20 unavailable
+splits_used: [train, val] # official test is never used
+
+gt_filter:
+  drop_crowd: true          # attributes.crowd == true (not present in 2018 labels; kept for det_20 compat)
+  min_box_area: 1024        # "valid" GT = area >= 32x32 px; smaller GT are kept for matching
+                            # (a prediction on them is not an FP) but never counted as "missed"
+  match_iou: 0.5            # IoU for GT <-> prediction matching
+
+# Coarse groups used by the open-vocabulary reviewer (E7) and some robustness checks.
+coarse_groups:
+  person: [pedestrian, rider]
+  two_wheeler: [bicycle, motorcycle]
+
+# Structural hardness (H_struct, model-independent)
+h_struct:
+  rare_classes: [rider, motorcycle, bicycle, train]
+  bad_weather: [rainy, snowy, foggy]
+  night_values: [night]
+  dense_top_decile: true

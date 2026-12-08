@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-150638_predict_c2_yolox-V-orig-q1",
+  "status": "ok",
+  "main_metric": "202.73 img/s, 19.0 dets/img, mAP=0.1537, mAP_mapped8=0.1903",
+  "started": "2026-12-07T15:06:38",
+  "ended": "2026-12-07T15:06:53",
+  "duration_s": 15.9
+}

@@ -1,0 +1,33 @@
+# v2 = pretrained-committee active-learning design (BDD100K hard-image selection).
+# Environments & caches (rebuilt by envs/setup_envs.ps1)
+.venvs/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Large / regenerable data (keep folder skeletons via .gitkeep)
+**/data/raw/**
+**/data/processed/**
+**/artifacts/**
+# v2: everything a run produces lives in outputs/; only the small run logs in outputs/runs/ are kept
+**/outputs/*
+!**/outputs/runs/
+!**/.gitkeep
+
+# Run outputs: keep the index and small text logs, drop heavy outputs
+**/runs/*/outputs/
+**/runs/*/*.pt
+**/runs/*/*.pth
+**/runs/*/*.parquet
+
+# Secrets
+kaggle.json
+.env
+
+# Local copies of what is uploaded to Kaggle
+**/data/kaggle_staging/
+
+# Server address (local only; template: configs/server.env.example)
+configs/server.env

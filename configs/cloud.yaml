@@ -1,0 +1,10 @@
+# Cloud (Kaggle / Colab) settings. Credentials are NOT stored here: Kaggle CLI reads
+# %USERPROFILE%\.kaggle\access_token (see README).
+kaggle:
+  # user: read from env var KAGGLE_USERNAME (kept out of the repo)
+  datasets:                     # all created PRIVATE
+    images: bdd100k-trainval-images   # official 100K zip, train+val only (re-zipped, ZIP_STORED)
+    labels: hardsel-labels            # COCO per split, parquet tables, split files
+    code: hardsel-code                # src/ configs/ scripts/ pyproject.toml envs/ (versioned per push)
+  staging_dir: data/kaggle_staging    # git-ignored local copies of what is uploaded
+  accelerator: gpu                    # NvidiaTeslaT4 x2 or P100 depending on Kaggle

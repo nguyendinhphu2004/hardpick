@@ -1,0 +1,4 @@
+00:10:39 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=pull args=
+00:10:39 pulling: outputs/runs outputs/cache outputs/console outputs/scores outputs/embeddings data/splits
+00:13:26 pulled; 18 new index rows
+00:13:26 status: ok

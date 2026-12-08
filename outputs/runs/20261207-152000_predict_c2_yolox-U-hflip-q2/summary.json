@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-152000_predict_c2_yolox-U-hflip-q2",
+  "status": "ok",
+  "main_metric": "209.86 img/s, 19.0 dets/img",
+  "started": "2026-12-07T15:20:00",
+  "ended": "2026-12-07T15:25:54",
+  "duration_s": 354.5
+}

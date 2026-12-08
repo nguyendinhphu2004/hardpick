@@ -1,0 +1,6 @@
+# rfdetr venv: M1 RF-DETR-M and reference detector R = RF-DETR-L.
+# Isolated so rfdetr's own pins never fight other frameworks (report, Windows section).
+# Note: rfdetr 1.13.0 did not pull transformers (checked 2026-12-05, see envs/lock/rfdetr.lock.txt).
+rfdetr[train]           # [train] = pytorch-lightning stack needed by RFDETR.train (found in P2 smoke test)
+pycocotools>=2.0.8
+pytest>=8

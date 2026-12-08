@@ -1,0 +1,4 @@
+00:16:42 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=run args=q4-smoke .venvs/rfdetr/bin/python scripts/10_train.py --model configs/models/ds_rfdetr_m.yaml --train U --train-list data/splits/selections/rnd-s0_2500.txt --limit-val 200 --set train.epochs=1 train.checkpoint_interval=1 --tag smoke
+q4-smoke: 1 windows (created Mon Dec  7 17:16:44 2026)
+ssh_tmux: 1 windows (created Mon Dec  7 15:01:17 2026)
+00:16:44 status: ok

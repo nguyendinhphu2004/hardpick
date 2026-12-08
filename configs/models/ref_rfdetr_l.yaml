@@ -1,0 +1,10 @@
+# R - reference detector that DEFINES H_ref. Never part of the committee, trained on R_train only.
+name: ref_rfdetr_l
+member_id: R
+framework: rfdetr
+variant: large
+license: Apache-2.0
+score_type: sigmoid
+input: {resolution: 704, mode: square}
+train: {epochs: 24, lr_drop: 18, batch_size: 4, grad_accum: 4, lr: 1.0e-4, checkpoint_interval: 6, amp: true, early_stopping: false, seed: 0}   # D13; on Kaggle 2xT4 add train.devices=2 train.grad_accum=2 (D12)
+predict: {t_low: 0.05, top_n: 300, tta_hflip: false}

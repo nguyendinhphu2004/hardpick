@@ -1,0 +1,29 @@
+﻿# M4 - D-FINE-M (DETR line, HGNetv2-B2 CNN backbone). Phase P5 (decision D19).
+# Official Peterande/D-FINE source (third_party/D-FINE, commit 956d170, Apache-2.0); weights dfine_m_obj2coco.pth from
+# the authors' GitHub release (Objects365-derived: research use only, like BDD100K itself).
+name: dfine_m
+member_id: M4
+framework: dfine
+license: Apache-2.0 (code); obj2coco weights - Objects365 terms, research use
+score_type: sigmoid
+input: {resolution: 640}   # official: Resize to 640x640 (aspect not kept), 1/255, no mean/std
+train:
+  epochs: 60               # same budget as M1/M3 (60 x 3,024 L0 images)
+  stop_epoch: 52           # official stop_epoch policy: no aug / no multi-scale in the last 8 epochs (obj2coco: 48/56)
+  batch_size: 8
+  grad_accum: 2            # effective 16 (M1: 16, M3: 16)
+  lr: 1.25e-4              # official obj2coco 2.5e-4 @ batch 32, linearly scaled to 16
+  lr_backbone: 1.25e-5     # official ratio 1/10
+  weight_decay: 1.25e-4
+  warmup_iters: 500        # official include/optimizer.yml LinearWarmup (new 10-class heads)
+  clip_max_norm: 0.1
+  ema_decay: 0.9998        # official 0.9999 is tuned for ~100k iters; here ~11k optimizer steps (same as M3)
+  ema_warmups: 1000
+  ema_restart_decay: 0.999 # last 8 epochs = ~1.5k steps
+  base_size_repeat: 6
+  num_workers: 4
+  amp: true
+  val_limit: 500
+  eval_interval: 5
+  seed: 0
+predict: {t_low: 0.05, top_n: 300, tta_hflip: true, batch_size: 8}

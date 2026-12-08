@@ -1,0 +1,11 @@
+# v2 committee C1 - Faster R-CNN R50-FPN v2, official torchvision COCO weights, NO finetune (docs/PLAN.md 3.1).
+# Predict with --checkpoint coco: 91-class COCO head, softmax vector mapped to the project classes
+# (models/common.py COCO91_FOR_PROJECT; rider = 0, traffic sign <- stop sign). venv .venvs/torchvision
+name: c1_frcnn
+member_id: C1
+framework: torchvision
+weights: FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
+license: BSD-3 (code), torchvision COCO weights
+score_type: softmax
+input: {min_size: 720, max_size: 1280}      # native 1280x720 frame
+predict: {t_low: 0.05, top_n: 300, box_score_thresh: 0.001, detections_per_img: 300, tta_hflip: true, batch_size: 8}

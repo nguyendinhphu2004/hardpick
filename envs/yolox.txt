@@ -1,0 +1,12 @@
+# yolox venv: M3 YOLOX-m (decision D17). torch/torchvision are installed first from the CUDA index by setup_envs.ps1.
+# The YOLOX code itself is the official Megvii-BaseDetection/YOLOX tag 0.3.0 source (Apache-2.0) in
+# third_party/YOLOX, put on sys.path by a .pth file (setup_envs.ps1); its C++ COCO-eval extension is not built.
+loguru>=0.7
+thop>=0.1.1.post2209072238
+opencv-python-headless>=4.9
+tabulate>=0.9
+tqdm>=4.66
+pycocotools>=2.0.8
+pillow>=10
+scikit-learn>=1.4
+pytest>=8

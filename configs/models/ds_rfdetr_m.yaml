@@ -1,0 +1,12 @@
+# v2 downstream model (docs/PLAN.md section 5): RF-DETR-M, official COCO checkpoint, finetuned on the 10 BDD classes.
+# The SAME config for every selection list; only --train-list changes. venv .venvs/rfdetr. Not a committee member.
+# epochs / lr_drop are fixed by the Q4 pilot on RND-s0@10k (V curve only), see decisions.md.
+name: ds_rfdetr_m
+framework: rfdetr
+variant: medium
+license: Apache-2.0
+score_type: sigmoid
+input: {resolution: 576, mode: square}      # same as v1 M1
+train: {epochs: 20, lr_drop: 15, batch_size: 8, grad_accum: 2, lr: 1.0e-4, checkpoint_interval: 5,
+        num_workers: 8, amp: true, early_stopping: false, seed: 0}   # effective batch 16, as v1
+predict: {t_low: 0.05, top_n: 300, batch_size: 16}

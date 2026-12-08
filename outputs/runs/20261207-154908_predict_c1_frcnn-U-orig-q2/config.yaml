@@ -1,0 +1,31 @@
+model:
+  name: c1_frcnn
+  member_id: C1
+  framework: torchvision
+  weights: FasterRCNN_ResNet50_FPN_V2_Weights.COCO_V1
+  license: BSD-3 (code), torchvision COCO weights
+  score_type: softmax
+  input:
+    min_size: 720
+    max_size: 1280
+  predict:
+    t_low: 0.05
+    top_n: 300
+    box_score_thresh: 0.001
+    detections_per_img: 300
+    tta_hflip: true
+    batch_size: 8
+  train: {}
+args:
+  model: configs/models/c1_frcnn.yaml
+  checkpoint: coco
+  checkpoint_tag: null
+  split: U
+  view: orig
+  limit: null
+  batch_size: null
+  workers: 8
+  set: []
+  eval: false
+  tag: q2
+  out: null

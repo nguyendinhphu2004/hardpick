@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-150731_predict_c3_dfine-V-orig-q1",
+  "status": "ok",
+  "main_metric": "95.32 img/s, 169.5 dets/img, mAP=0.2000, mAP_mapped8=0.2448",
+  "started": "2026-12-07T15:07:31",
+  "ended": "2026-12-07T15:08:11",
+  "duration_s": 40.1
+}

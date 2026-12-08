@@ -1,0 +1,35 @@
+# Machine-specific roots. Selected by env var HARDSEL_ENV (local | kaggle | colab);
+# auto-detected when unset (see hardsel.utils.paths). Relative paths are relative to project root.
+local:
+  root: .
+  data_raw: data/raw/bdd100k          # images/100k/{train,val,test}/*.jpg + labels/100k/{train,val,test}/*.json
+  images: data/raw/bdd100k/images/100k
+  labels: data/raw/bdd100k/labels/100k   # official 2018 per-image JSON (decision D6)
+  data_processed: data/processed
+  splits: data/splits
+  artifacts: outputs                 # key name kept from v1; everything a run produces (checkpoints, cache, models)
+  runs: outputs/runs
+  analysis: docs/analysis
+
+# Kaggle mount points differ between kernel generations (/kaggle/input/<slug> or
+# /kaggle/input/datasets/<user>/<slug>): scripts/cloud/kaggle/bootstrap.py discovers them and exports
+# HARDSEL_PATH_IMAGES / _DATA_PROCESSED / _SPLITS, which override the defaults below.
+kaggle:
+  root: /kaggle/working/hardsel        # code dataset is copied here by the kernel bootstrap
+  data_raw: /kaggle/input/bdd100k-trainval-images
+  images: /kaggle/input/bdd100k-trainval-images/images/100k   # private dataset (P2), {train,val}/*.jpg
+  data_processed: /kaggle/input/hardsel-labels   # 10-class COCO per split + parquet tables (P2)
+  splits: /kaggle/input/hardsel-labels/splits
+  artifacts: /kaggle/working/outputs
+  runs: /kaggle/working/runs
+  analysis: /kaggle/working/analysis
+
+colab:
+  root: /content/hardsel
+  data_raw: /content/drive/MyDrive/bdd100k
+  images: /content/drive/MyDrive/bdd100k/images/100k
+  data_processed: /content/drive/MyDrive/hardsel/processed
+  splits: /content/drive/MyDrive/hardsel/splits
+  artifacts: /content/drive/MyDrive/hardsel/outputs
+  runs: /content/drive/MyDrive/hardsel/runs
+  analysis: /content/drive/MyDrive/hardsel/analysis

@@ -1,0 +1,7 @@
+# torchvision venv: M2 Faster R-CNN R50-FPN v2, DINOv2 embeddings (via transformers), smoke tests on GPU.
+# torch/torchvision are installed first from the CUDA index by setup_envs.ps1.
+scikit-learn>=1.4
+pycocotools>=2.0.8
+pillow>=10
+transformers>=4.45
+pytest>=8

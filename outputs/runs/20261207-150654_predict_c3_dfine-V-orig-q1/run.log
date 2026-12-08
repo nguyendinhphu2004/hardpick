@@ -1,0 +1,18 @@
+2026-12-07 15:06:55 | INFO    | hardsel.predict | run 20261207-150654_predict_c3_dfine-V-orig-q1 started on 00a97f62f59c (local)
+2026-12-07 15:06:55 | INFO    | hardsel.predict | run dir: /workspace/demo-proj-v2/outputs/runs/20261207-150654_predict_c3_dfine-V-orig-q1
+2026-12-07 15:06:55 | INFO    | hardsel.predict | checkpoint: coco
+2026-12-07 15:07:01 | ERROR   | hardsel.predict | run 20261207-150654_predict_c3_dfine-V-orig-q1 failed:
+Traceback (most recent call last):
+  File "/workspace/demo-proj-v2/scripts/11_predict.py", line 51, in main
+    cache, stats = predict_to_cache_wrapper(pred, ids, meta, args, bs, run)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/demo-proj-v2/scripts/11_predict.py", line 74, in predict_to_cache_wrapper
+    return predict_to_cache(pred.predict_batch, ids, image_paths(ids), meta, view=args.view,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/demo-proj-v2/src/hardsel/models/torch_utils.py", line 69, in predict_to_cache
+    check_probs_shape(o.get("probs"))
+  File "/workspace/demo-proj-v2/src/hardsel/models/common.py", line 174, in check_probs_shape
+    raise ValueError(f"probs must have {NUM_CLASSES} columns, got {probs.shape}")
+ValueError: probs must have 10 columns, got (9, 80)
+
+2026-12-07 15:07:01 | INFO    | hardsel.predict | run 20261207-150654_predict_c3_dfine-V-orig-q1 finished: failed in 7.2s

@@ -1,0 +1,18 @@
+﻿# P5 M4 smoke test on Kaggle before the full run (D19): does the official D-FINE source + dfine adapter work in the
+# Kaggle image, and how fast is it on one T4? 512 L0 images x 2 epochs (stop_epoch 1: epoch 0 with official aug +
+# multi-scale, epoch 1 without), eval on 200 V, then 400 pool images hflip to time prediction.
+# Train img/s = 512 / epoch_s from run.log; ~10-15 min of quota.
+slug: hardsel-p5-smoke-dfine-m
+title: hardsel P5 smoke dfine-m
+accelerator: NvidiaTeslaT4
+timeout_s: 3600
+pip: ["faster-coco-eval==1.8.1", "calflops==0.3.2", "loguru==0.8.0"]
+continue_on_error: true
+drop_after_success: ["outputs/models/dfine_m/*/last.pt", "outputs/models/dfine_m/*/best_stg1.pt"]
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/dfine_m.yaml, --train, L0, --val, V, --limit-train, "512",
+     --limit-val, "200", --set, train.epochs=2, train.stop_epoch=1, train.val_limit=200, train.eval_interval=1,
+     --eval, --tag, kaggle-smoke]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag,
+     kaggle-smoke, --split, pool, --view, hflip, --limit, "400", --batch-size, "16", --tag, kaggle-smoke]

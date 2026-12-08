@@ -1,0 +1,17 @@
+﻿# dfine venv: M4 D-FINE-M (decision D19). torch/torchvision are installed first from the CUDA index by setup_envs.ps1.
+# The D-FINE code itself is the official Peterande/D-FINE source (Apache-2.0, commit 956d170) in third_party/D-FINE;
+# hardsel.models.dfine_adapter puts it on sys.path (no .pth needed, works the same on Kaggle).
+# Packages below = the imports its src/ package needs at import time (requirements.txt minus tensorboard UI use).
+faster-coco-eval>=1.6.6
+PyYAML>=6
+scipy>=1.11
+calflops>=0.3.2
+transformers>=4.40   # imported by calflops (D-FINE src/misc/profiler_utils)
+loguru>=0.7
+tensorboard>=2.15
+opencv-python-headless>=4.9
+pycocotools>=2.0.8
+pillow>=10
+tqdm>=4.66
+pytest>=8
+

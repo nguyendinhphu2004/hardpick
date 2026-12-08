@@ -1,0 +1,13 @@
+# P2 timing on Kaggle GPU: Faster R-CNN R50-FPN v2 (M2). Kaggle's preinstalled torch/torchvision are used.
+slug: hardsel-p2-timing-frcnn
+title: hardsel P2 timing frcnn
+accelerator: NvidiaTeslaT4
+timeout_s: 14400
+pip: ["pycocotools>=2.0.8"]
+continue_on_error: true
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/frcnn_r50v2.yaml, --train, L0, --val, V,
+     --limit-train, "600", --limit-val, "300", --set, train.epochs=1, "train.lr_steps=[1]", --eval, --tag, p2timing]
+  - [scripts/11_predict.py, --model, configs/models/frcnn_r50v2.yaml, --checkpoint, latest,
+     --checkpoint-tag, p2timing, --split, pool, --limit, "1000", --batch-size, "4", --tag, p2timing]

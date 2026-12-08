@@ -1,0 +1,32 @@
+# Committee scoring (docs/references/tuan-04.md, "Điểm bất đồng cho N model"). Defaults are untuned design choices.
+t_low: 0.05              # common score floor: below it a member is "absent"
+top_n_boxes: 300         # per image per member kept in the cache
+cluster_iou: 0.55        # greedy clustering: IoU with the seed box
+lambda_loc: 0.5          # weight of localisation disagreement
+aggregation: topk_mean   # topk_mean | max | noisy_or | sum
+topk: 5                  # k for topk_mean (zero-padded)
+noisy_or_cap: 0.95
+weights: uniform         # uniform | reliability (ablation only; see report warning)
+sigmoid_mapping: top1    # top1: q[l]=p, q[bg]=1-p | bernoulli: per-class binary JSD summed
+
+# Ablation grids (E4)
+ablation:
+  cluster_iou: [0.4, 0.5, 0.55, 0.6]
+  t_low: [0.02, 0.05, 0.1]
+  topk: [1, 3, 5]
+  aggregation: [max, topk_mean, noisy_or, sum]
+  lambda_loc: [0.0, 0.5, 1.0]
+
+# Diversity stage (step 8)
+selection:
+  budget_K: 1000
+  shortlist_factor: 4     # M = 4K
+  random_fraction: 0.0    # optional 0.05-0.2 random share
+  embedding: facebook/dinov2-base
+
+# Evaluation (E2)
+eval:
+  K_list: [100, 500, 1000, 5000]
+  K_fracs: [0.01, 0.05, 0.10]
+  random_draws: 200
+  bootstrap: 1000

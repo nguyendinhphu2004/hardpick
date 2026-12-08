@@ -1,0 +1,6 @@
+{
+  "n": 2018,
+  "dim": 384,
+  "img_per_s": 66.0,
+  "file": "/workspace/demo-proj-v2/outputs/embeddings/V_dinov2_vits14.npy"
+}

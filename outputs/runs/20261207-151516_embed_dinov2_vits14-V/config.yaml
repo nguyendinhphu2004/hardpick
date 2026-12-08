@@ -1,0 +1,5 @@
+split: V
+limit: null
+batch_size: 64
+workers: 6
+model: dinov2_vits14

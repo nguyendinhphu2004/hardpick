@@ -1,0 +1,11 @@
+# v2 committee C3 - D-FINE-M, official obj2coco weights (Peterande/storage dfinev1.0), NO finetune.
+# Predict with --checkpoint coco: 80-class head (EMA weights), per-query sigmoid mapped to the project classes.
+# venv .venvs/dfine (official source third_party/D-FINE, commit 956d170). Weights: research use (Objects365).
+name: c3_dfine
+member_id: C3
+framework: dfine
+license: Apache-2.0 (code); obj2coco weights - Objects365 terms, research use
+score_type: sigmoid
+input: {resolution: 640}      # official val transform: resize 640x640, 1/255
+train: {epochs: 1, batch_size: 8}   # unused (no finetune); _yaml_cfg reads it
+predict: {t_low: 0.05, top_n: 300, batch_size: 16, tta_hflip: true}

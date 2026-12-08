@@ -1,0 +1,12 @@
+# v2 committee C2 - YOLOX-m, official COCO weights yolox_m.pth (GitHub release 0.1.1rc0), NO finetune.
+# Predict with --checkpoint coco: 80-class head, obj x cls mapped to the project classes (COCO80_FOR_PROJECT).
+# venv .venvs/yolox (official YOLOX 0.3.0 source in third_party/YOLOX)
+name: c2_yolox
+member_id: C2
+framework: yolox
+license: Apache-2.0
+score_type: sigmoid
+depth: 0.67
+width: 0.75
+input: {resolution: 640}      # 1280x720 -> 640x360, padded to 640x384
+predict: {t_low: 0.05, top_n: 300, nms_iou: 0.65, batch_size: 16, tta_hflip: true}

@@ -1,0 +1,14 @@
+# M3 - one-stage anchor-free CNN (phase P5, gate N=2->3 opened 2026-12-07). venv .venvs/yolox (D17).
+name: yolox_m
+member_id: M3
+framework: yolox
+license: Apache-2.0 (code third_party/YOLOX 0.3.0 + official COCO weights yolox_m.pth)
+score_type: sigmoid      # per-anchor obj x cls (10 independent sigmoids), class-aware NMS 0.65
+depth: 0.67
+width: 0.75
+input: {resolution: 640}   # 1280x720 -> 640x360, padded to 640x384 (multiple of 32)
+train: {epochs: 60, batch_size: 8, grad_accum: 2, base_lr_per_img: 1.5625e-4, weight_decay: 5.0e-4,
+        warmup_epochs: 1, no_aug_epochs: 6, min_lr_ratio: 0.05, ema_decay: 0.9998, hsv: true,
+        multiscale_widths: [576, 608, 640, 672, 704], max_objects: 120, eval_interval: 5, val_limit: 500,
+        num_workers: 3, amp: true, mosaic: false, seed: 0}
+predict: {t_low: 0.05, top_n: 300, nms_iou: 0.65, batch_size: 8, tta_hflip: true}

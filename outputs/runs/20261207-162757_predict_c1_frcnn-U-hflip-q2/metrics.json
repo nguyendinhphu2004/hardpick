@@ -1,0 +1,12 @@
+{
+  "predict": {
+    "n_images": 70000,
+    "wall_s": 2297.5,
+    "img_per_s": 30.47,
+    "model_ms_per_img": 32.8,
+    "peak_vram_gb": 2.92,
+    "n_dets": 5484577,
+    "dets_per_img": 78.4,
+    "cache": "/workspace/demo-proj-v2/outputs/cache/c1_frcnn/U_hflip_q2.parquet"
+  }
+}

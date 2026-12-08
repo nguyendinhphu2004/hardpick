@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-150510_predict_c1_frcnn-V-orig-q1",
+  "status": "ok",
+  "main_metric": "31.31 img/s, 78.7 dets/img, mAP=0.1701, mAP_mapped8=0.2104",
+  "started": "2026-12-07T15:05:10",
+  "ended": "2026-12-07T15:06:37",
+  "duration_s": 87.0
+}

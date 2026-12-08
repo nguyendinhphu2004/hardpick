@@ -1,0 +1,19 @@
+# P2 timing on Kaggle GPU: RF-DETR-M (M1) and RF-DETR-L (reference R).
+# 1 epoch on 600 images + eval on 300 V images + pool inference on 1000 images, so that
+# docs/analysis/P2_timing.md can extrapolate the full P3 budget (L0 = 3,024 / R_train = 20,024 / pool = 46,952).
+slug: hardsel-p2-timing-rfdetr
+title: hardsel P2 timing rfdetr
+accelerator: NvidiaTeslaT4
+timeout_s: 14400
+pip: ["rfdetr[train]==1.13.0"]
+continue_on_error: true
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/rfdetr_m.yaml, --train, L0, --val, V,
+     --limit-train, "600", --limit-val, "300", --set, train.epochs=1, --eval, --tag, p2timing]
+  - [scripts/11_predict.py, --model, configs/models/rfdetr_m.yaml, --checkpoint, latest,
+     --checkpoint-tag, p2timing, --split, pool, --limit, "1000", --batch-size, "8", --tag, p2timing]
+  - [scripts/10_train.py, --model, configs/models/ref_rfdetr_l.yaml, --train, R_train, --val, V,
+     --limit-train, "600", --limit-val, "300", --set, train.epochs=1, --eval, --tag, p2timing]
+  - [scripts/11_predict.py, --model, configs/models/ref_rfdetr_l.yaml, --checkpoint, latest,
+     --checkpoint-tag, p2timing, --split, pool, --limit, "1000", --batch-size, "8", --tag, p2timing]

@@ -1,0 +1,6 @@
+{
+  "n": 70000,
+  "dim": 384,
+  "img_per_s": 147.7,
+  "file": "/workspace/demo-proj-v2/outputs/embeddings/U_dinov2_vits14.npy"
+}

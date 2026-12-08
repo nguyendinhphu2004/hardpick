@@ -1,0 +1,9 @@
+{
+  "error": "Traceback (most recent call last):\n  File \"/workspace/demo-proj-v2/scripts/11_predict.py\", line 51, in main\n    cache, stats = predict_to_cache_wrapper(pred, ids, meta, args, bs, run)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/demo-proj-v2/scripts/11_predict.py\", line 74, in predict_to_cache_wrapper\n    return predict_to_cache(pred.predict_batch, ids, image_paths(ids), meta, view=args.view,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/demo-proj-v2/src/hardsel/models/torch_utils.py\", line 69, in predict_to_cache\n    check_probs_shape(o.get(\"probs\"))\n  File \"/workspace/demo-proj-v2/src/hardsel/models/common.py\", line 174, in check_probs_shape\n    raise ValueError(f\"probs must have {NUM_CLASSES} columns, got {probs.shape}\")\nValueError: probs must have 10 columns, got (9, 80)\n",
+  "run_id": "20261207-150654_predict_c3_dfine-V-orig-q1",
+  "status": "failed",
+  "main_metric": "",
+  "started": "2026-12-07T15:06:54",
+  "ended": "2026-12-07T15:07:01",
+  "duration_s": 7.2
+}

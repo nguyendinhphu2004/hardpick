@@ -1,0 +1,22 @@
+21:41:08 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=setup args=core torchvision rfdetr yolox dfine
+ + hardsel==0.1.0 (from file:///workspace/demo-proj-v2)
+python 3.12.3
+hardsel OK /workspace/demo-proj-v2/src/hardsel/__init__.py
+[core] ok (log: outputs/runs/20261207-144111_setup_envs_core/run.log)
+python 3.12.3
+hardsel OK /workspace/demo-proj-v2/src/hardsel/__init__.py
+torch 2.14.1+cu126 cuda True NVIDIA RTX A4000
+[torchvision] ok (log: outputs/runs/20261207-144116_setup_envs_torchvision/run.log)
+python 3.12.3
+hardsel OK /workspace/demo-proj-v2/src/hardsel/__init__.py
+torch 2.14.1+cu126 cuda True NVIDIA RTX A4000
+[rfdetr] ok (log: outputs/runs/20261207-144150_setup_envs_rfdetr/run.log)
+python 3.12.3
+hardsel OK /workspace/demo-proj-v2/src/hardsel/__init__.py
+torch 2.14.1+cu126 cuda True NVIDIA RTX A4000
+[yolox] ok (log: outputs/runs/20261207-144226_setup_envs_yolox/run.log)
+python 3.12.3
+hardsel OK /workspace/demo-proj-v2/src/hardsel/__init__.py
+torch 2.14.1+cu126 cuda True NVIDIA RTX A4000
+[dfine] ok (log: outputs/runs/20261207-144301_setup_envs_dfine/run.log)
+21:43:35 status: ok

@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-153731_predict_c3_dfine-U-hflip-q2",
+  "status": "ok",
+  "main_metric": "105.68 img/s, 170.6 dets/img",
+  "started": "2026-12-07T15:37:31",
+  "ended": "2026-12-07T15:49:06",
+  "duration_s": 695.2
+}

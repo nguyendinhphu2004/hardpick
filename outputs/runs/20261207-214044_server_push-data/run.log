@@ -1,0 +1,8 @@
+21:40:44 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=push-data args=
+21:40:44 pushing data: raw/bdd100k/images/100k/train raw/bdd100k/images/100k/val raw/bdd100k/labels/100k/train raw/bdd100k/labels/100k/val processed splits (official-test images are not needed and stay local)
+images/100k/train 70000
+images/100k/val 10000
+labels/100k/train 70000
+labels/100k/val 10000
+6.1G	/workspace/demo-proj-v2/data
+21:59:31 status: ok

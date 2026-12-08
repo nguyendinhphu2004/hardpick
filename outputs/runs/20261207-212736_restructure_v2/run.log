@@ -1,0 +1,75 @@
+21:27:36 restructure v2 tree (user request: fewer folders, same logic)
+21:27:36 mv cache/predictions.py -> data/predictions.py
+21:27:36 mv calibration/temperature.py -> scoring/calibration.py
+21:27:36 mv clustering/greedy.py -> scoring/clustering.py
+21:27:36 mv labels/hard.py -> evaluation/hard_labels.py
+21:27:36 rm empty subpackages cache calibration clustering labels viz
+21:27:37 mv reports/tuan-04.md -> docs/references/
+21:27:37 mv research_notes -> docs/references/research_notes
+21:27:37 mv analysis -> docs/analysis
+21:27:37 mv artifacts/checkpoints -> outputs/checkpoints
+21:27:37 rm artifacts (only empty dirs left)
+21:27:37 mv cloud -> scripts/cloud
+21:27:37 rm empty configs/experiments
+edited: src/hardsel/data/bdd.py
+src/hardsel/data/coco.py
+src/hardsel/data/predictions.py
+src/hardsel/data/splits.py
+src/hardsel/evaluation/hard_labels.py
+src/hardsel/evaluation/matching.py
+src/hardsel/evaluation/metrics.py
+src/hardsel/evaluation/shapley.py
+src/hardsel/models/common.py
+src/hardsel/models/dfine_adapter.py
+src/hardsel/models/torchvision_adapter.py
+src/hardsel/models/torch_utils.py
+src/hardsel/models/yolox_adapter.py
+src/hardsel/pipeline.py
+src/hardsel/scoring/calibration.py
+src/hardsel/scoring/clustering.py
+src/hardsel/scoring/committee.py
+src/hardsel/scoring/image.py
+src/hardsel/scoring/single.py
+src/hardsel/utils/paths.py
+src/hardsel/__init__.py
+scripts/00_check_env.py
+scripts/01_download_data.py
+scripts/02_prepare_data.py
+scripts/03_find_duplicates.py
+scripts/04_make_splits.py
+scripts/05_audit_data.py
+scripts/10_train.py
+scripts/11_predict.py
+scripts/12_timing_report.py
+scripts/20_calibrate.py
+scripts/21_score.py
+scripts/22_labels.py
+scripts/23_evaluate.py
+scripts/31_report_flow.py
+scripts/32_report_html.py
+scripts/cloud/kaggle/bootstrap.py
+scripts/cloud/kaggle/jobs/p2_timing_rfdetr.yaml
+scripts/cloud/kaggle/jobs/p3_ddp_test_rfdetr_l.yaml
+scripts/cloud/kaggle/jobs/p3_train_ref_rfdetr_l.yaml
+scripts/cloud/kaggle/jobs/p5_smoke_dfine_m.yaml
+scripts/cloud/kaggle/jobs/p5_train_dfine_m.yaml
+scripts/cloud/kaggle_datasets.py
+scripts/cloud/kaggle_job.py
+scripts/queue_p3_local.ps1
+scripts/queue_p3_predict.ps1
+scripts/queue_p5_m3.ps1
+tests/conftest.py
+tests/test_clustering.py
+tests/test_committee_score.py
+tests/test_infra.py
+tests/test_metrics_labels.py
+tests/test_models_common.py
+configs/cloud.yaml
+configs/data.yaml
+configs/paths.yaml
+configs/scoring.yaml
+configs/splits.yaml
+envs/setup_envs.ps1
+21:28:34 fix paths.yaml (artifacts->outputs, runs->outputs/runs, analysis->docs/analysis), kaggle bootstrap/pull use outputs/, setup_envs.ps1 -> outputs/runs
+21:28:34 mv runs -> outputs/runs
+21:30:32 README rewritten (merged docs/README), PLAN paths updated, v1/ARCHIVED.md log path updated; checks: pytest 32 passed, 5 venvs import OK, adapters resolve outputs/checkpoints

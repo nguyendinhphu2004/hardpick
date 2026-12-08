@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-154908_predict_c1_frcnn-U-orig-q2",
+  "status": "ok",
+  "main_metric": "30.42 img/s, 78.4 dets/img",
+  "started": "2026-12-07T15:49:08",
+  "ended": "2026-12-07T16:27:55",
+  "duration_s": 2327.3
+}

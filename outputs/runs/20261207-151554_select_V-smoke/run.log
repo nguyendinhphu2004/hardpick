@@ -1,0 +1,29 @@
+2026-12-07 15:15:56 | INFO    | hardsel.select | run 20261207-151554_select_V-smoke started on 00a97f62f59c (local)
+2026-12-07 15:15:56 | INFO    | hardsel.select | run dir: /workspace/demo-proj-v2/outputs/runs/20261207-151554_select_V-smoke
+2026-12-07 15:15:56 | INFO    | hardsel.select | 2018 images, 3 with a near-duplicate in the split
+2026-12-07 15:15:57 | INFO    | hardsel.select | budget 100: CMT-DIV done
+2026-12-07 15:15:58 | INFO    | hardsel.select | budget 100: DIV done
+2026-12-07 15:15:58 | INFO    | hardsel.select | budget 200: CMT-DIV done
+2026-12-07 15:15:58 | INFO    | hardsel.select | budget 200: DIV done
+2026-12-07 15:15:58 | INFO    | hardsel.select | metrics[lock]: {"locked": {"rnd-s0_100": {"n": 100, "sha256": "f02ad7bb5931c451ed25e324ea9648e099def10d2c89a7087545b4ba7a57d6fd"}, "rnd-s1_100": {"n": 100, "sha256": "00be042ea24fe336c88aa9f2e8810c77584ed332696f328996032aea4f332edc"}, "rnd-s2_100": {"n": 100, "sha256": "035ace51124f8d9050d98b2253684589e9a7f49227259d82ec17766682ca42c4"}, "cmt_100": {"n": 100, "sha256": "bd4d449ee96365ac7eced5a0c82f1312aac1b24c395ea001bbb6714e69fe40d5"}, "ent_100": {"n": 100, "sha256": "277f429498f1f26d69d94507e88b96c7caf485e1525a09a0e68418a345a558a4"}, "cnt_100": {"n": 100, "sha256": "ab40503e436c377344ebe6bd865f9724cc7e0189c870719559ef94cfed8170f6"}, "cmt-div_100": {"n": 100, "sha256": "850fe5ea3beb8d363f4b8bce559dc1dd4fb332636f170e2c248d58a45c133978"}, "div_100": {"n": 100, "sha256": "cd338bc0d92692b51f9f8c7a0fee5d9cbb6805d8272f575c6d0dd4e2e8663bd8"}, "rnd-s0_200": {"n": 200, "sha256": "41e4214b5382081cc39f8dd4f49bbeebf6aa7ecde29efc4da983fbd0f4fe3b44"}, "rnd-s1_200": {"n": 200, "sha256": "43a1b86e63dc21cabe7866ca1c6896728b8872bb7bf5ff6b79602c1393262b6a"}, "rnd-s2_200": {"n": 200, "sha256": "a11dbe159a1d3f21d550606e45ae5187179a6e85114a7564035695013d5f7012"}, "cmt_200": {"n": 200, "sha256": "c2754161eb923679bb5c335f80eb03c8315f4a9eb8707205652e879a34e0963b"}, "ent_200": {"n": 200, "sha256": "8816604eafe6afdea29d0c715b22c78e9daf93ba905d638a98230bdf6214a77e"}, "cnt_200": {"n": 200, "sha256": "b90334c3fbaf9a0ed739fcfe65991d4a76da76365d786735febbb7c18ae2b4e1"}, "cmt-div_200": {"n": 200, "sha256": "e0e66f3fdd76b6b83cc92f0ac6d3bb1c7e3c8045b780bd0ed522d59caea442a9"}, "div_200": {"n": 200, "sha256": "818be8b68a5ff741b2a9a3e3f03dee2228a52da36061bf6547e2dccb2d723ff1"}}}
+2026-12-07 15:15:58 | INFO    | hardsel.select | selection stats:
+                n_images  n_boxes  gt_per_image   night  rainy_snowy  small_per_image  zero_gt  mean_s_cmt  n_pedestrian
+list                                                                                                                    
+rnd-s0_100           100     1903         19.03  0.4000       0.1500             9.93        0      0.4306           142
+rnd-s1_100           100     1827         18.27  0.3800       0.1600             9.41        0      0.4417           163
+rnd-s2_100           100     2059         20.59  0.2600       0.1300            11.34        0      0.4487           144
+cmt_100              100     2812         28.12  0.1200       0.1200            17.12        0      0.6326           385
+ent_100              100     1110         11.10  0.8600       0.1900             7.04        0      0.3438            28
+cnt_100              100     3665         36.65  0.0500       0.1100            21.03        0      0.5428           646
+cmt-div_100          100     2526         25.26  0.1600       0.1600            14.55        0      0.6198           245
+div_100              100     1883         18.83  0.3000       0.1800            10.44        0      0.4308           115
+rnd-s0_200           200     3699         18.50  0.3750       0.1750             9.72        0      0.4320           260
+rnd-s1_200           200     3741         18.70  0.3500       0.1400            10.13        0      0.4424           279
+rnd-s2_200           200     3938         19.69  0.3350       0.1550            10.66        0      0.4433           285
+cmt_200              200     5318         26.59  0.1500       0.1200            15.79        0      0.6067           591
+ent_200              200     2762         13.81  0.8600       0.1450             8.57        0      0.3790            61
+cnt_200              200     6624         33.12  0.0750       0.0950            18.85        0      0.5326           889
+cmt-div_200          200     4937         24.68  0.1850       0.1300            14.25        0      0.5909           508
+div_200              200     3438         17.19  0.3050       0.2000             8.98        0      0.4230           212
+rnd-isobox_200       284     4952         17.44  0.3662       0.1725             9.24        0      0.4339           341
+2026-12-07 15:15:58 | INFO    | hardsel.select | run 20261207-151554_select_V-smoke finished: ok in 4.4s

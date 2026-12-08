@@ -1,0 +1,28 @@
+﻿# P5: full training of M4 D-FINE-M on L0 (configs/models/dfine_m.yaml, D19), then predictions V/T/pool x orig/hflip
+# (same views as M1-M3; the committee uses the pool caches, V for calibration, T for reporting).
+# One T4 (no DDP: the dfine adapter is single-process). Kaggle smoke 20261207-081217: 10.1 img/s with aug +
+# multi-scale, 13.1 img/s without -> train ~4.7 h; predictions ~114k image-views at 30-50 img/s ~1 h; total ~6 h
+# (Kaggle session limit 12 h).
+# last.pt (full resume state) is kept if anything fails -> rerun 10_train.py with --resume.
+slug: hardsel-p5-train-dfine-m
+title: hardsel P5 train dfine-m
+accelerator: NvidiaTeslaT4
+timeout_s: 43200
+pip: ["faster-coco-eval==1.8.1", "calflops==0.3.2", "loguru==0.8.0"]
+continue_on_error: true
+drop_after_success: ["outputs/models/dfine_m/*/last.pt", "outputs/models/dfine_m/*/best_stg1.pt"]
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/dfine_m.yaml, --train, L0, --val, V, --eval, --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, V, --batch-size, "16", --eval, --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, V, --view, hflip, --batch-size, "16", --eval, --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, T, --batch-size, "16", --eval, --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, T, --view, hflip, --batch-size, "16", --eval, --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, pool, --batch-size, "16", --tag, p5]
+  - [scripts/11_predict.py, --model, configs/models/dfine_m.yaml, --checkpoint, latest, --checkpoint-tag, p5,
+     --split, pool, --view, hflip, --batch-size, "16", --tag, p5]

@@ -1,0 +1,17 @@
+2026-12-07 15:07:32 | INFO    | hardsel.predict | run 20261207-150731_predict_c3_dfine-V-orig-q1 started on 00a97f62f59c (local)
+2026-12-07 15:07:32 | INFO    | hardsel.predict | run dir: /workspace/demo-proj-v2/outputs/runs/20261207-150731_predict_c3_dfine-V-orig-q1
+2026-12-07 15:07:32 | INFO    | hardsel.predict | checkpoint: coco
+2026-12-07 15:07:37 | INFO    | hardsel.predict | predicted 192/2018 images (57.0 img/s, ETA 0.5 min)
+2026-12-07 15:07:39 | INFO    | hardsel.predict | predicted 384/2018 images (75.1 img/s, ETA 0.4 min)
+2026-12-07 15:07:41 | INFO    | hardsel.predict | predicted 576/2018 images (83.9 img/s, ETA 0.3 min)
+2026-12-07 15:07:43 | INFO    | hardsel.predict | predicted 768/2018 images (89.1 img/s, ETA 0.2 min)
+2026-12-07 15:07:44 | INFO    | hardsel.predict | predicted 960/2018 images (92.6 img/s, ETA 0.2 min)
+2026-12-07 15:07:46 | INFO    | hardsel.predict | predicted 1152/2018 images (95.0 img/s, ETA 0.2 min)
+2026-12-07 15:07:48 | INFO    | hardsel.predict | predicted 1344/2018 images (96.9 img/s, ETA 0.1 min)
+2026-12-07 15:07:50 | INFO    | hardsel.predict | predicted 1536/2018 images (98.3 img/s, ETA 0.1 min)
+2026-12-07 15:07:51 | INFO    | hardsel.predict | predicted 1728/2018 images (99.4 img/s, ETA 0.0 min)
+2026-12-07 15:07:53 | INFO    | hardsel.predict | predicted 1920/2018 images (100.3 img/s, ETA 0.0 min)
+2026-12-07 15:07:56 | INFO    | hardsel.predict | cache written: /workspace/demo-proj-v2/outputs/cache/c3_dfine/V_orig_q1.parquet (341993 dets, 2018 images)
+2026-12-07 15:07:56 | INFO    | hardsel.predict | metrics[predict]: {"n_images": 2018, "wall_s": 21.2, "img_per_s": 95.32, "model_ms_per_img": 10.4, "peak_vram_gb": 1.22, "n_dets": 341993, "dets_per_img": 169.5, "cache": "/workspace/demo-proj-v2/outputs/cache/c3_dfine/V_orig_q1.parquet"}
+2026-12-07 15:08:11 | INFO    | hardsel.predict | metrics[coco_eval]: {"mAP": 0.19999408720540698, "AP50": 0.347174036635829, "AP75": 0.19790952168291306, "AP_small": 0.07197966028774906, "AP_medium": 0.21526118824434515, "AP_large": 0.3869009771511031, "AR100": 0.32711869015267026, "AP_cls0": 0.2921138640570153, "AP_cls1": 0.0, "AP_cls2": 0.42085671819902426, "AP_cls3": 0.3170080661832375, "AP_cls4": 0.38270347323088727, "AP_cls5": 0.0, "AP_cls6": 0.20149693855861717, "AP_cls7": 0.20271667210855265, "AP_cls8": 0.14146699830955298, "AP_cls9": 0.04157814140718317, "mAP_mapped8": 0.2447953413308609}
+2026-12-07 15:08:11 | INFO    | hardsel.predict | run 20261207-150731_predict_c3_dfine-V-orig-q1 finished: ok in 40.1s

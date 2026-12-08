@@ -1,0 +1,10 @@
+# M1 - DETR + DINOv2 ViT backbone (Objects365 pretrain). Committee member, first pair.
+name: rfdetr_m
+member_id: M1
+framework: rfdetr        # venv .venvs/rfdetr
+variant: medium
+license: Apache-2.0
+score_type: sigmoid
+input: {resolution: 576, mode: square}   # TODO(P2): confirm stretch vs letterbox for 16:9
+train: {epochs: 20, lr_drop: 14, batch_size: 4, grad_accum: 4, lr: 1.0e-4, checkpoint_interval: 5, amp: true, early_stopping: false, seed: 0}   # D13: 60 ep without lr drop plateaued at ep 10
+predict: {t_low: 0.05, top_n: 300, tta_hflip: true}

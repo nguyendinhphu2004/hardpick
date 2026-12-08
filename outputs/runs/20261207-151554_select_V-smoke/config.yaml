@@ -1,0 +1,7 @@
+split: V
+scores: smoke
+embedding: dinov2_vits14
+budgets:
+- 100
+- 200
+out: selections_smoke

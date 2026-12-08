@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hardsel"
+version = "0.1.0"
+description = "Hard-image selection on BDD100K by committee disagreement / uncertainty of object detectors"
+requires-python = ">=3.10,<3.13"
+# Minimal deps shared by every venv. Framework-specific deps live in envs/*.txt
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "pyarrow>=14",
+    "pyyaml>=6",
+    "tqdm>=4.66",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,6 @@
+22:15:01 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=run args=q3-smoke bash scripts/queue_q3_smoke.sh
+embed: 1 windows (created Mon Dec  7 15:10:21 2026)
+q2: 1 windows (created Mon Dec  7 15:08:57 2026)
+q3-smoke: 1 windows (created Mon Dec  7 15:15:03 2026)
+ssh_tmux: 1 windows (created Mon Dec  7 15:01:17 2026) (attached)
+22:15:02 status: ok

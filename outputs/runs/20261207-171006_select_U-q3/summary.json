@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-171006_select_U-q3",
+  "status": "ok",
+  "main_metric": "25 lists locked; cmt-div_10000: 237558 boxes, isobox RND 12905 images",
+  "started": "2026-12-07T17:10:06",
+  "ended": "2026-12-07T17:10:34",
+  "duration_s": 28.0
+}

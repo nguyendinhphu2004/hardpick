@@ -1,0 +1,12 @@
+{
+  "predict": {
+    "n_images": 70000,
+    "wall_s": 661.6,
+    "img_per_s": 105.8,
+    "model_ms_per_img": 9.4,
+    "peak_vram_gb": 1.22,
+    "n_dets": 11942451,
+    "dets_per_img": 170.6,
+    "cache": "/workspace/demo-proj-v2/outputs/cache/c3_dfine/U_orig_q2.parquet"
+  }
+}

@@ -1,0 +1,5 @@
+22:14:56 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=push-code args=
+22:14:56 pushing: src configs scripts tests envs third_party docs pyproject.toml README.md data/splits
+528K	/workspace/demo-proj-v2/src
+5.4M	/workspace/demo-proj-v2/third_party
+22:15:00 status: ok

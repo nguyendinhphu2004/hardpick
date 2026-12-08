@@ -1,0 +1,51 @@
+﻿20261207-211050 migrate v1 -> v2 (user approved A/B/C, 2026-12-07)
+DELETE artifacts/models (1,676 MB counted)
+DELETE data/kaggle_staging (274 MB counted)
+DELETE data/processed/coco (240 MB counted)
+DELETE data/raw/_downloads/bdd100k_labels.zip (181 MB counted)
+DELETE .pytest_cache (0 MB counted)
+DELETE .venvs/core (exists after: False)
+DELETE .venvs/dfine (exists after: False)
+DELETE .venvs/rfdetr (exists after: False)
+DELETE .venvs/torchvision (exists after: False)
+DELETE .venvs/vast (exists after: False)
+DELETE .venvs/yolox (exists after: False)
+freed by venvs: 0.06 GB (real, shared torch files stay in .cache/uv)
+MOVE data/raw/bdd100k -> v2/data/raw/bdd100k (ok: True)
+MOVE data/processed/images.parquet -> v2/data/processed/images.parquet (ok: True)
+MOVE data/processed/boxes.parquet -> v2/data/processed/boxes.parquet (ok: True)
+MOVE data/processed/near_duplicates.parquet -> v2/data/processed/near_duplicates.parquet (ok: True)
+MOVE artifacts/checkpoints/yolox_m.pth -> v2/artifacts/checkpoints/yolox_m.pth (ok: True)
+MOVE artifacts/checkpoints/dfine_m_obj2coco.pth -> v2/artifacts/checkpoints/dfine_m_obj2coco.pth (ok: True)
+MOVE .cache -> v2/.cache (ok: True)
+MOVE third_party -> v2/third_party (ok: True)
+MOVE analysis -> v1/analysis
+MOVE artifacts -> v1/artifacts
+MOVE cloud -> v1/cloud
+MOVE configs -> v1/configs
+MOVE data -> v1/data
+MOVE docs -> v1/docs
+MOVE envs -> v1/envs
+MOVE reports -> v1/reports
+MOVE research_notes -> v1/research_notes
+MOVE runs -> v1/runs
+MOVE scripts -> v1/scripts
+MOVE src -> v1/src
+MOVE tests -> v1/tests
+MOVE pyproject.toml -> v1/pyproject.toml
+MOVE README.md -> v1/README.md
+MOVE runs/* -> v1/runs/ (item by item; the folder handle itself was locked, empty root runs removed: True)
+COPY v1/src -> v2/src (rc 1)
+COPY v1/scripts -> v2/scripts (rc 1)
+COPY v1/configs -> v2/configs (rc 1)
+COPY v1/cloud -> v2/cloud (rc 1)
+COPY v1/envs -> v2/envs (rc 1)
+COPY v1/tests -> v2/tests (rc 1)
+COPY v1/reports -> v2/reports (rc 1)
+COPY v1/research_notes -> v2/research_notes (rc 1)
+COPY pyproject.toml, README.md -> v2/
+SKELETON v2 data/artifacts/runs/analysis/docs with .gitkeep
+COPY + edit v2/envs/setup_envs.ps1: new -FromLock switch (exact lock versions, offline from v2/.cache/uv)
+REBUILD v2/.venvs core, torchvision, rfdetr, yolox, dfine from envs/lock (offline): all 'hardsel OK', CUDA True; vast not rebuilt
+GITIGNORE patterns prefixed with **/ so they apply in v1/ and v2/
+DISK free after: 19.3 GB

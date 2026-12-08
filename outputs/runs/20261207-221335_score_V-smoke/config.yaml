@@ -1,0 +1,19 @@
+args:
+  split: V
+  tag: q1
+  out_tag: smoke
+  limit: 300
+  workers: 2
+scoring:
+  cluster_iou: 0.55
+  lambda_loc: 0.5
+  aggregation: topk_mean
+  topk: 5
+  noisy_or_cap: 0.95
+  t_low: 0.05
+members:
+- c1_frcnn
+- c2_yolox
+- c3_dfine
+boxcnt_thr: 0.5
+ent_member: c3_dfine

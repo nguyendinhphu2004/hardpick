@@ -1,0 +1,8 @@
+split: U
+scores: q3
+embedding: dinov2_vits14
+budgets:
+- 2500
+- 5000
+- 10000
+out: selections

@@ -1,0 +1,4 @@
+22:04:51 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=run args=q1 bash scripts/queue_q1.sh
+q1: 1 windows (created Mon Dec  7 15:04:53 2026)
+ssh_tmux: 1 windows (created Mon Dec  7 15:01:17 2026) (attached)
+22:04:53 status: ok

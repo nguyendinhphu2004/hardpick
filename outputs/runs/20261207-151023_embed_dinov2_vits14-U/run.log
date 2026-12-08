@@ -1,0 +1,36 @@
+2026-12-07 15:10:23 | INFO    | hardsel.embed | run 20261207-151023_embed_dinov2_vits14-U started on 00a97f62f59c (local)
+2026-12-07 15:10:23 | INFO    | hardsel.embed | run dir: /workspace/demo-proj-v2/outputs/runs/20261207-151023_embed_dinov2_vits14-U
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_main
+2026-12-07 15:10:23 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+
+2026-12-07 15:10:23 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+
+2026-12-07 15:10:23 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+
+2026-12-07 15:10:23 | INFO    | dinov2 | using MLP layer as FFN
+2026-12-07 15:10:52 | INFO    | hardsel.embed | embedded 3200/70000 (119 img/s)
+2026-12-07 15:11:15 | INFO    | hardsel.embed | embedded 6400/70000 (130 img/s)
+2026-12-07 15:11:38 | INFO    | hardsel.embed | embedded 9600/70000 (133 img/s)
+2026-12-07 15:11:59 | INFO    | hardsel.embed | embedded 12800/70000 (137 img/s)
+2026-12-07 15:12:21 | INFO    | hardsel.embed | embedded 16000/70000 (139 img/s)
+2026-12-07 15:12:39 | INFO    | hardsel.embed | embedded 19200/70000 (144 img/s)
+2026-12-07 15:13:00 | INFO    | hardsel.embed | embedded 22400/70000 (145 img/s)
+2026-12-07 15:13:20 | INFO    | hardsel.embed | embedded 25600/70000 (146 img/s)
+2026-12-07 15:13:41 | INFO    | hardsel.embed | embedded 28800/70000 (147 img/s)
+2026-12-07 15:14:04 | INFO    | hardsel.embed | embedded 32000/70000 (146 img/s)
+2026-12-07 15:14:23 | INFO    | hardsel.embed | embedded 35200/70000 (148 img/s)
+2026-12-07 15:14:42 | INFO    | hardsel.embed | embedded 38400/70000 (150 img/s)
+2026-12-07 15:15:02 | INFO    | hardsel.embed | embedded 41600/70000 (150 img/s)
+2026-12-07 15:15:44 | INFO    | hardsel.embed | embedded 44800/70000 (141 img/s)
+2026-12-07 15:16:08 | INFO    | hardsel.embed | embedded 48000/70000 (140 img/s)
+2026-12-07 15:16:27 | INFO    | hardsel.embed | embedded 51200/70000 (142 img/s)
+2026-12-07 15:16:46 | INFO    | hardsel.embed | embedded 54400/70000 (143 img/s)
+2026-12-07 15:17:04 | INFO    | hardsel.embed | embedded 57600/70000 (144 img/s)
+2026-12-07 15:17:23 | INFO    | hardsel.embed | embedded 60800/70000 (146 img/s)
+2026-12-07 15:17:44 | INFO    | hardsel.embed | embedded 64000/70000 (146 img/s)
+2026-12-07 15:18:03 | INFO    | hardsel.embed | embedded 67200/70000 (147 img/s)
+2026-12-07 15:18:19 | INFO    | hardsel.embed | metrics: {"n": 70000, "dim": 384, "img_per_s": 147.7, "file": "/workspace/demo-proj-v2/outputs/embeddings/U_dinov2_vits14.npy"}
+2026-12-07 15:18:19 | INFO    | hardsel.embed | run 20261207-151023_embed_dinov2_vits14-U finished: ok in 476.0s

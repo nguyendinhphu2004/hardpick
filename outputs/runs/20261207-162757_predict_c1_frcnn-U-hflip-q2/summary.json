@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-162757_predict_c1_frcnn-U-hflip-q2",
+  "status": "ok",
+  "main_metric": "30.47 img/s, 78.4 dets/img",
+  "started": "2026-12-07T16:27:57",
+  "ended": "2026-12-07T17:06:40",
+  "duration_s": 2323.7
+}

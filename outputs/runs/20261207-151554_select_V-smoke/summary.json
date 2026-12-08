@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-151554_select_V-smoke",
+  "status": "ok",
+  "main_metric": "17 lists locked; cmt-div_200: 4937 boxes, isobox RND 284 images",
+  "started": "2026-12-07T15:15:54",
+  "ended": "2026-12-07T15:15:58",
+  "duration_s": 4.4
+}

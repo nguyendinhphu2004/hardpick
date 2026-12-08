@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-152556_predict_c3_dfine-U-orig-q2",
+  "status": "ok",
+  "main_metric": "105.8 img/s, 170.6 dets/img",
+  "started": "2026-12-07T15:25:56",
+  "ended": "2026-12-07T15:37:30",
+  "duration_s": 694.2
+}

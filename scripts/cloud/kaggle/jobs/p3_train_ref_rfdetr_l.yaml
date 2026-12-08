@@ -1,0 +1,23 @@
+# P3: full training of the reference detector R (RF-DETR-L) on R_train, then R predictions for pool/V/T.
+# D12: 2 x T4 DDP (batch 4 x accum 2 x 2 GPUs = effective 16). D13: 24 epochs, lr x0.1 after epoch 18
+# (both in configs/models/ref_rfdetr_l.yaml). Measured 0.066 s/img with DDP -> ~8.8 h train + ~0.3 h eval
+# on V each epoch + ~0.3 h predictions; Kaggle session limit 12 h.
+# R defines H_ref, so it predicts every split once (orig view; tta_hflip is false for R).
+slug: hardsel-p3-train-ref-rfdetr-l
+title: hardsel P3 train ref rfdetr-l
+accelerator: NvidiaTeslaT4
+timeout_s: 43200
+pip: ["rfdetr[train]==1.13.0"]
+continue_on_error: true
+# per-epoch Lightning resume states (~GB each) are not needed once the run has finished
+drop_after_success: ["outputs/models/ref_rfdetr_l/*/checkpoint_*.ckpt"]
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/ref_rfdetr_l.yaml, --train, R_train, --val, V,
+     --set, train.devices=2, train.strategy=ddp, train.grad_accum=2, --eval, --tag, p3]
+  - [scripts/11_predict.py, --model, configs/models/ref_rfdetr_l.yaml, --checkpoint, latest,
+     --checkpoint-tag, p3, --split, V, --batch-size, "8", --eval, --tag, p3]
+  - [scripts/11_predict.py, --model, configs/models/ref_rfdetr_l.yaml, --checkpoint, latest,
+     --checkpoint-tag, p3, --split, T, --batch-size, "8", --eval, --tag, p3]
+  - [scripts/11_predict.py, --model, configs/models/ref_rfdetr_l.yaml, --checkpoint, latest,
+     --checkpoint-tag, p3, --split, pool, --batch-size, "8", --tag, p3]

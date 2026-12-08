@@ -1,0 +1,15 @@
+2026-12-07 15:15:16 | INFO    | hardsel.embed | run 20261207-151516_embed_dinov2_vits14-V started on 00a97f62f59c (local)
+2026-12-07 15:15:16 | INFO    | hardsel.embed | run dir: /workspace/demo-proj-v2/outputs/runs/20261207-151516_embed_dinov2_vits14-V
+Using cache found in /root/.cache/torch/hub/facebookresearch_dinov2_main
+2026-12-07 15:15:17 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+
+2026-12-07 15:15:17 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+
+2026-12-07 15:15:18 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+
+2026-12-07 15:15:18 | INFO    | dinov2 | using MLP layer as FFN
+2026-12-07 15:15:51 | INFO    | hardsel.embed | metrics: {"n": 2018, "dim": 384, "img_per_s": 66.0, "file": "/workspace/demo-proj-v2/outputs/embeddings/V_dinov2_vits14.npy"}
+2026-12-07 15:15:51 | INFO    | hardsel.embed | run 20261207-151516_embed_dinov2_vits14-V finished: ok in 35.1s

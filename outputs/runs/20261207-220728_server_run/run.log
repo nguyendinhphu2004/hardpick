@@ -1,0 +1,4 @@
+22:07:28 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=run args=q1-dfine .venvs/dfine/bin/python scripts/11_predict.py --model configs/models/c3_dfine.yaml --checkpoint coco --split V --eval --workers 6 --tag q1
+q1-dfine: 1 windows (created Mon Dec  7 15:07:31 2026)
+ssh_tmux: 1 windows (created Mon Dec  7 15:01:17 2026) (attached)
+22:07:30 status: ok

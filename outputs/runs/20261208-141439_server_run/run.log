@@ -1,0 +1,5 @@
+14:14:39 server root@<server-host>:<port> root=/workspace/demo-proj-v2 cmd=run args=q5r bash -c until grep -q "Q5 done" outputs/console/q5.log; do sleep 60; done; echo "== retry failed Q5 runs (idempotent queue)"; bash scripts/queue_q5.sh
+q5: 1 windows (created Mon Dec  7 17:48:15 2026)
+q5r: 1 windows (created Tue Dec  8 07:14:39 2026)
+ssh_tmux: 1 windows (created Mon Dec  7 15:01:17 2026)
+14:14:40 status: ok

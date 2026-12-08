@@ -1,0 +1,34 @@
+{
+  "leakage": {
+    "groups_spanning_splits": 0
+  },
+  "counts": {
+    "U": 70000,
+    "T": 7943,
+    "V": 2018,
+    "excluded_leak": 39
+  },
+  "balance": {
+    "U": {
+      "n": 70000,
+      "night": 0.4004,
+      "rainy_snowy": 0.1522,
+      "mean_gt": 18.41,
+      "n_boxes": 1288405
+    },
+    "V": {
+      "n": 2018,
+      "night": 0.3855,
+      "rainy_snowy": 0.1506,
+      "mean_gt": 18.46,
+      "n_boxes": 37257
+    },
+    "T": {
+      "n": 7943,
+      "night": 0.3933,
+      "rainy_snowy": 0.1508,
+      "mean_gt": 18.59,
+      "n_boxes": 147695
+    }
+  }
+}

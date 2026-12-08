@@ -1,0 +1,8 @@
+{
+  "run_id": "20261207-221335_score_V-smoke",
+  "status": "ok",
+  "main_metric": "300 images, rho(S_cmt, CNT)=0.54",
+  "started": "2026-12-07T22:13:35",
+  "ended": "2026-12-07T22:13:41",
+  "duration_s": 5.2
+}

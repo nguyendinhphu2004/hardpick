@@ -1,0 +1,19 @@
+# D12 check before the full R training: does Lightning DDP on Kaggle's 2 x T4 work, and how fast is it?
+# R (RF-DETR-L) on 2,000 R_train images:
+#   1) 2 GPUs, DDP, batch 4 x accum 2 x 2 devices = effective 16 (same as config), 2 epochs, eval on 300 V
+#   2) 1 GPU baseline, batch 4 x accum 4, 1 epoch, same images -> speed-up = epoch time 2) / epoch time 1)
+# Pure epoch times are read from run.log (Seed set -> Skipping validation-loss), see docs/analysis/P2_timing.md.
+slug: hardsel-p3-ddp-test-rfdetr-l
+title: hardsel P3 DDP test rfdetr-l
+accelerator: NvidiaTeslaT4
+timeout_s: 7200
+pip: ["rfdetr[train]==1.13.0"]
+continue_on_error: true
+commands:
+  - [scripts/00_check_env.py, --gpu-smoke]
+  - [scripts/10_train.py, --model, configs/models/ref_rfdetr_l.yaml, --train, R_train, --val, V,
+     --limit-train, "2000", --limit-val, "300",
+     --set, train.epochs=2, train.devices=2, train.strategy=ddp, train.grad_accum=2,
+     --eval, --tag, ddptest]
+  - [scripts/10_train.py, --model, configs/models/ref_rfdetr_l.yaml, --train, R_train, --val, V,
+     --limit-train, "2000", --limit-val, "300", --set, train.epochs=1, --tag, ddptest-1gpu]
