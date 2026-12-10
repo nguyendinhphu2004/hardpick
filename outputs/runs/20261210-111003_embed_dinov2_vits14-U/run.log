@@ -1,0 +1,27 @@
+2026-12-10 11:10:03 | INFO    | hardsel.embed | run 20261210-111003_embed_dinov2_vits14-U started on 536fe264c4b4 (colab)
+2026-12-10 11:10:03 | INFO    | hardsel.embed | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-111003_embed_dinov2_vits14-U
+Downloading: "https://github.com/facebookresearch/dinov2/zipball/main" to /root/.cache/torch/hub/main.zip
+2026-12-10 11:10:05 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)
+  warnings.warn("xFormers is not available (SwiGLU)")
+
+2026-12-10 11:10:05 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)
+  warnings.warn("xFormers is not available (Attention)")
+
+2026-12-10 11:10:05 | WARNING | py.warnings | /root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)
+  warnings.warn("xFormers is not available (Block)")
+
+2026-12-10 11:10:05 | INFO    | dinov2 | using MLP layer as FFN
+Downloading: "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_pretrain.pth
+  0%|          | 0.00/84.2M [00:00<?, ?B/s] 24%|██▍       | 20.5M/84.2M [00:00<00:00, 199MB/s] 61%|██████    | 51.2M/84.2M [00:00<00:00, 261MB/s] 99%|█████████▉| 83.6M/84.2M [00:00<00:00, 293MB/s]100%|██████████| 84.2M/84.2M [00:00<00:00, 278MB/s]
+2026-12-10 11:11:27 | INFO    | hardsel.embed | embedded 6400/70000 (80 img/s)
+2026-12-10 11:12:44 | INFO    | hardsel.embed | embedded 12800/70000 (81 img/s)
+2026-12-10 11:14:03 | INFO    | hardsel.embed | embedded 19200/70000 (81 img/s)
+2026-12-10 11:15:24 | INFO    | hardsel.embed | embedded 25600/70000 (81 img/s)
+2026-12-10 11:16:44 | INFO    | hardsel.embed | embedded 32000/70000 (81 img/s)
+2026-12-10 11:18:03 | INFO    | hardsel.embed | embedded 38400/70000 (81 img/s)
+2026-12-10 11:19:27 | INFO    | hardsel.embed | embedded 44800/70000 (80 img/s)
+2026-12-10 11:20:54 | INFO    | hardsel.embed | embedded 51200/70000 (79 img/s)
+2026-12-10 11:22:15 | INFO    | hardsel.embed | embedded 57600/70000 (79 img/s)
+2026-12-10 11:23:34 | INFO    | hardsel.embed | embedded 64000/70000 (79 img/s)
+2026-12-10 11:24:50 | INFO    | hardsel.embed | metrics: {"n": 70000, "dim": 384, "img_per_s": 79.2, "file": "/content/drive/MyDrive/ai20k_hardsel/outputs/embeddings/U_dinov2_vits14.npy"}
+2026-12-10 11:24:50 | INFO    | hardsel.embed | run 20261210-111003_embed_dinov2_vits14-U finished: ok in 887.2s

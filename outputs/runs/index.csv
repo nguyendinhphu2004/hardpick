@@ -65,3 +65,18 @@
 20261208-004807_server_push-code,server_push-code,<server-host>,ok,code pushed
 20261208-004813_server_run,server_run,<server-host>,ok,started q5
 20261208-141439_server_run,server_run,<server-host>,ok,started q5r
+20261210-081206_prepare_data,prepare_data,452b7c968446,ok,images=80000 boxes=1473983
+20261210-081255_find_duplicates,find_duplicates,452b7c968446,ok,pairs<=4=259 (same prefix 137)
+20261210-081705_make_splits_v2,make_splits,452b7c968446,ok,U=70000 V=2018 T=7943
+20261210-081757_predict_c4_yoloworld_l-U-orig-v3,predict,452b7c968446,ok,"35.3 img/s, 18.7 dets/img"
+20261210-085333_predict_c4_yoloworld_l-U-hflip-v3,predict,452b7c968446,ok,"31.65 img/s, 18.7 dets/img"
+20261210-093151_predict_c3_dfine-U-orig-v3,predict,452b7c968446,ok,"40.85 img/s, 170.6 dets/img"
+20261210-100237_predict_c3_dfine-U-hflip-v3,predict,452b7c968446,interrupted,
+20261210-101623_predict_c2_yolox-U-orig-v3,predict,452b7c968446,failed,
+20261210-102118_predict_c2_yolox-U-orig-v3,predict,452b7c968446,failed,
+20261210-103616_predict_c2_yolox-U-orig-v3,predict,452b7c968446,failed,
+20261210-105124_predict_c2_yolox-U-orig-v3,predict,536fe264c4b4,ok,"66.93 img/s, 19.0 dets/img"
+20261210-111003_embed_dinov2_vits14-U,embed,536fe264c4b4,ok,"70000 x 384, 79 img/s"
+20261210-112455_score_v3_U-v3,score_v3,536fe264c4b4,ok,"70000 images scored (members=2, tta=1)"
+20261210-113414_select_v3_U-v3,select_v3,536fe264c4b4,ok,2 v3 lists locked
+20261210-125325_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000,predict,a59f3472b68d,ok,"52.75 img/s, 146.8 dets/img, mAP=0.2685"

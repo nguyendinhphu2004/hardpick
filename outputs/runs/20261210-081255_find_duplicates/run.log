@@ -1,0 +1,6 @@
+2026-12-10 08:12:57 | INFO    | hardsel.find_duplicates | run 20261210-081255_find_duplicates started on 452b7c968446 (colab)
+2026-12-10 08:12:57 | INFO    | hardsel.find_duplicates | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-081255_find_duplicates
+2026-12-10 08:16:13 | INFO    | hardsel.find_duplicates | hashed 80000 images
+2026-12-10 08:17:01 | INFO    | hardsel.find_duplicates | metrics: {"pairs_le_0": 28, "pairs_le_2": 101, "pairs_le_4": 259, "pairs_le_6": 1187, "pairs_le_0_same_prefix": 27, "pairs_le_4_same_prefix": 137, "pairs_le_6_same_prefix": 193, "pairs_le_4_across_official_train_val": 28, "n_prefixes": 48097}
+2026-12-10 08:17:04 | INFO    | hardsel.find_duplicates | figure: /content/drive/MyDrive/ai20k_hardsel/analysis/figures/E0_near_duplicate_pairs.png
+2026-12-10 08:17:04 | INFO    | hardsel.find_duplicates | run 20261210-081255_find_duplicates finished: ok in 248.7s

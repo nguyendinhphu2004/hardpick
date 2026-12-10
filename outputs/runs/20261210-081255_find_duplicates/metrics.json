@@ -1,0 +1,11 @@
+{
+  "pairs_le_0": 28,
+  "pairs_le_2": 101,
+  "pairs_le_4": 259,
+  "pairs_le_6": 1187,
+  "pairs_le_0_same_prefix": 27,
+  "pairs_le_4_same_prefix": 137,
+  "pairs_le_6_same_prefix": 193,
+  "pairs_le_4_across_official_train_val": 28,
+  "n_prefixes": 48097
+}

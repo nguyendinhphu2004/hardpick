@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-105124_predict_c2_yolox-U-orig-v3",
+  "status": "ok",
+  "main_metric": "66.93 img/s, 19.0 dets/img",
+  "started": "2026-12-10T10:51:24",
+  "ended": "2026-12-10T11:09:54",
+  "duration_s": 1110.4
+}

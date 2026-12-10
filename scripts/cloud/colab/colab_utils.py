@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import collections
+import json
 import os
+import re
 import shutil
 import subprocess
 import zipfile
@@ -148,18 +150,115 @@ def fast_extract_subset(
     return extracted
 
 
+def _is_valid_pth(path: Path) -> bool:
+    """Return True when ``path`` is a non-empty, intact checkpoint file."""
+    try:
+        if not path.is_file() or path.stat().st_size <= 0:
+            return False
+        if path.suffix.lower() in {".pth", ".pt", ".ckpt"}:
+            return zipfile.is_zipfile(path)
+        return True
+    except OSError:
+        return False
+
+
 def find_latest_resume_ckpt(models_dir: str | Path, run_substring: str) -> Path | None:
-    """Find newest resumable ``checkpoint.pth`` on Google Drive for a given model/list tag."""
+    """Find newest intact resumable checkpoint on Google Drive for a given model/list tag."""
     root = Path(models_dir)
     if not root.exists():
         return None
     dirs = sorted((d for d in root.iterdir() if d.is_dir() and run_substring in d.name), reverse=True)
+    epoch_pat = re.compile(r"^checkpoint(\d+)\.pth$")
     for d in dirs:
-        for name in ("checkpoint.pth", "last.pth"):
-            p = d / name
-            if p.exists():
+        candidates = [d / name for name in ("checkpoint.pth", "last.ckpt", "last.pth")]
+        numbered: list[tuple[int, Path]] = []
+        for item in d.iterdir():
+            m = epoch_pat.match(item.name)
+            if m and item.is_file():
+                numbered.append((int(m.group(1)), item))
+        numbered.sort(key=lambda pair: pair[0], reverse=True)
+        candidates.extend(item for _, item in numbered)
+        for p in candidates:
+            if _is_valid_pth(p):
                 return p
     return None
+
+
+def is_train_run_complete(
+    runs_dir: str | Path,
+    models_dir: str | Path,
+    run_substring: str,
+    min_epochs: int | None = None,
+) -> tuple[bool, Path | None]:
+    """Return ``(True, best_ckpt)`` only when a matching train run exited with status ``ok``."""
+    runs_root = Path(runs_dir)
+    if not runs_root.exists():
+        return False, None
+
+    suffix = f"_train_{run_substring}"
+    matched_runs = sorted(
+        (d for d in runs_root.iterdir() if d.is_dir() and d.name.endswith(suffix)),
+        reverse=True,
+    )
+    models_root = Path(models_dir)
+    for rdir in matched_runs:
+        summary_f = rdir / "summary.json"
+        if not summary_f.is_file():
+            continue
+        try:
+            summary = json.loads(summary_f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if summary.get("status") != "ok":
+            continue
+
+        if min_epochs is not None:
+            cfg_f = rdir / "config.yaml"
+            if cfg_f.is_file():
+                try:
+                    import yaml
+
+                    cfg = yaml.safe_load(cfg_f.read_text(encoding="utf-8")) or {}
+                    ep = cfg.get("model", {}).get("train", {}).get("epochs")
+                    if ep is not None and int(ep) < int(min_epochs):
+                        continue
+                except Exception:
+                    pass
+
+        candidates: list[Path] = []
+        ckpt_txt = rdir / "checkpoint_path.txt"
+        if ckpt_txt.is_file():
+            try:
+                raw = ckpt_txt.read_text(encoding="utf-8").strip()
+                if raw:
+                    candidates.append(Path(raw))
+                    candidates.append(models_root / rdir.name / Path(raw).name)
+            except OSError:
+                pass
+
+        metrics_f = rdir / "metrics.json"
+        if metrics_f.is_file():
+            try:
+                metrics = json.loads(metrics_f.read_text(encoding="utf-8"))
+                raw = str(metrics.get("train", {}).get("checkpoint") or "").strip()
+                if raw:
+                    candidates.append(Path(raw))
+                    candidates.append(models_root / rdir.name / Path(raw).name)
+            except (OSError, ValueError):
+                pass
+
+        for name in (
+            "checkpoint_best_ema.pth",
+            "checkpoint_best_total.pth",
+            "checkpoint_best_regular.pth",
+            "checkpoint.pth",
+        ):
+            candidates.append(models_root / rdir.name / name)
+
+        for cand in candidates:
+            if _is_valid_pth(cand):
+                return True, cand
+    return False, None
 
 
 def compute_clip_lighting(
@@ -352,6 +451,7 @@ __all__ = [
     "run_cmd",
     "fast_extract_subset",
     "find_latest_resume_ckpt",
+    "is_train_run_complete",
     "compute_clip_lighting",
     "is_valid_parquet",
     "sync_selections_v3",

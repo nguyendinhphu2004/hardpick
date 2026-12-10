@@ -1,0 +1,12 @@
+{
+  "predict": {
+    "n_images": 70000,
+    "wall_s": 1713.5,
+    "img_per_s": 40.85,
+    "model_ms_per_img": 24.4,
+    "peak_vram_gb": 1.92,
+    "n_dets": 11943285,
+    "dets_per_img": 170.6,
+    "cache": "/content/drive/MyDrive/ai20k_hardsel/outputs/cache/c3_dfine/U_orig_v3.parquet"
+  }
+}

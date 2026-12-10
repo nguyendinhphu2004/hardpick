@@ -1,0 +1,14 @@
+{
+  "lock": {
+    "locked": {
+      "cb-strat-qbc-div_10000": {
+        "n": 10000,
+        "sha256": "ff8543f71282074f3c928f1c5a2f0e6018e5856ea4f6db4258486fea67725987"
+      },
+      "cb-qbc-div-mildnight_10000": {
+        "n": 10000,
+        "sha256": "cca33da1196fb0e4ddd766ed8ab1be0128c6001b9321b18b8a76afa061d21b4d"
+      }
+    }
+  }
+}

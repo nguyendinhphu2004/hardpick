@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-081206_prepare_data",
+  "status": "ok",
+  "main_metric": "images=80000 boxes=1473983",
+  "started": "2026-12-10T08:12:07",
+  "ended": "2026-12-10T08:12:54",
+  "duration_s": 47.0
+}

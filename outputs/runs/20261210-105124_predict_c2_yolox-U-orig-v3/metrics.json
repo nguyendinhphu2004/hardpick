@@ -1,0 +1,12 @@
+{
+  "predict": {
+    "n_images": 70000,
+    "wall_s": 1045.9,
+    "img_per_s": 66.93,
+    "model_ms_per_img": 14.9,
+    "peak_vram_gb": 0.8,
+    "n_dets": 1327899,
+    "dets_per_img": 19.0,
+    "cache": "/content/drive/MyDrive/ai20k_hardsel/outputs/cache/c2_yolox/U_orig_v3.parquet"
+  }
+}

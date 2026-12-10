@@ -1,0 +1,6 @@
+{
+  "n": 70000,
+  "dim": 384,
+  "img_per_s": 79.2,
+  "file": "/content/drive/MyDrive/ai20k_hardsel/outputs/embeddings/U_dinov2_vits14.npy"
+}

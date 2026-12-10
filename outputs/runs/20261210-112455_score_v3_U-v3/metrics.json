@@ -1,0 +1,42 @@
+{
+  "count_matching": {
+    "boxes_per_image_at_raw_threshold": {
+      "ref": {
+        "0.05": 14.81,
+        "0.1": 10.98,
+        "0.3": 6.36,
+        "0.5": 4.08,
+        "0.7": 2.3
+      },
+      "c4_yoloworld_l": {
+        "0.05": 10.71,
+        "0.1": 7.85,
+        "0.3": 4.17,
+        "0.5": 2.05,
+        "0.7": 0.61
+      },
+      "c2_yolox": {
+        "0.05": 18.9,
+        "0.1": 14.12,
+        "0.3": 8.56,
+        "0.5": 6.1,
+        "0.7": 3.99
+      }
+    }
+  },
+  "n_images": 70000,
+  "scores_file": "/content/drive/MyDrive/ai20k_hardsel/outputs/scores/U_scores_v3.parquet",
+  "lighting_file": "/content/drive/MyDrive/ai20k_hardsel/outputs/scores/U_lighting_v3.parquet",
+  "class_weights": {
+    "pedestrian": 3.2454,
+    "rider": 3.7401,
+    "car": 1.0,
+    "truck": 3.5457,
+    "bus": 5.0,
+    "train": 5.0,
+    "motorcycle": 5.0,
+    "bicycle": 5.0,
+    "traffic light": 3.0495,
+    "traffic sign": 3.1596
+  }
+}

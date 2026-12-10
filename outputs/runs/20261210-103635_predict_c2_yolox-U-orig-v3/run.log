@@ -1,0 +1,50 @@
+Traceback (most recent call last):
+  File "/content/ai20k-final-project/scripts/11_predict.py", line 79, in <module>
+    main()
+    ~~~~^^
+  File "/content/ai20k-final-project/scripts/11_predict.py", line 41, in main
+    with RunContext("predict", config={"model": cfg, "args": vars(args)}, tag=tag) as run:
+         ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/ai20k-final-project/src/hardsel/utils/run.py", line 200, in __enter__
+    self.env = collect_env()
+               ~~~~~~~~~~~^^
+  File "/content/ai20k-final-project/src/hardsel/utils/run.py", line 128, in collect_env
+    import torch
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/__init__.py", line 2677, in <module>
+    from torch import _VF as _VF, functional as functional  # usort: skip
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/functional.py", line 8, in <module>
+    import torch.nn.functional as F
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/nn/__init__.py", line 8, in <module>
+    from torch.nn.modules import *  # usort: skip # noqa: F403
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/nn/modules/__init__.py", line 1, in <module>
+    from .module import Module  # usort: skip
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/nn/modules/module.py", line 17, in <module>
+    from torch.utils._python_dispatch import is_traceable_wrapper_subclass
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/__init__.py", line 8, in <module>
+    from torch.utils import (
+    ...<5 lines>...
+    )
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/data/__init__.py", line 1, in <module>
+    from torch.utils.data.dataloader import (
+    ...<5 lines>...
+    )
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/data/dataloader.py", line 27, in <module>
+    import torch.utils.data.graph_settings
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/data/graph_settings.py", line 8, in <module>
+    from torch.utils.data.datapipes.iter.sharding import (
+    ...<2 lines>...
+    )
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/data/datapipes/__init__.py", line 1, in <module>
+    from torch.utils.data.datapipes import dataframe as dataframe, iter as iter, map as map
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/utils/data/datapipes/iter/__init__.py", line 9, in <module>
+    from torch.utils.data.datapipes.iter.combining import (
+    ...<5 lines>...
+    )
+  File "<frozen importlib._bootstrap>", line 1369, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1265, in _find_spec
+  File "<frozen importlib._bootstrap>", line 982, in find_spec
+KeyboardInterrupt

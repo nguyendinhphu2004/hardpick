@@ -1,0 +1,3 @@
+list,n_images,n_boxes,gt_per_image,night,rainy_snowy,small_per_image,zero_gt,mean_s_cb_cmt,n_pedestrian,n_rider,n_car,n_truck,n_bus,n_train,n_motorcycle,n_bicycle,n_traffic light,n_traffic sign
+cb-strat-qbc-div_10000,10000,223014,22.3,0.387,0.1706,12.17,0,1.3475,26073,1920,95890,6110,2866,39,1098,3016,38998,47004
+cb-qbc-div-mildnight_10000,10000,223771,22.38,0.3183,0.1741,12.15,0,1.363,26849,1909,96172,6452,3088,31,1084,2957,37999,47230

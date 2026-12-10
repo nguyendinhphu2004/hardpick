@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-111003_embed_dinov2_vits14-U",
+  "status": "ok",
+  "main_metric": "70000 x 384, 79 img/s",
+  "started": "2026-12-10T11:10:03",
+  "ended": "2026-12-10T11:24:50",
+  "duration_s": 887.2
+}

@@ -1,0 +1,18 @@
+split: U
+members:
+- c4_yoloworld_l
+- c2_yolox
+tta_members:
+- c4_yoloworld_l
+allow_missing: true
+tag: v3
+out_tag: v3
+gamma: 0.5
+w_max: 5.0
+t_low: 0.05
+iou_thr: 0.55
+lam: 0.5
+topk: 8
+small_boost: 1.25
+workers: 4
+limit: null

@@ -1,0 +1,49 @@
+classes:
+- pedestrian
+- rider
+- car
+- truck
+- bus
+- train
+- motorcycle
+- bicycle
+- traffic light
+- traffic sign
+name_map:
+  person: pedestrian
+  bike: bicycle
+  motor: motorcycle
+  other person: null
+  other vehicle: null
+  trailer: null
+image_size:
+- 1280
+- 720
+label_source: bdd2018
+splits_used:
+- train
+- val
+gt_filter:
+  drop_crowd: true
+  min_box_area: 1024
+  match_iou: 0.5
+coarse_groups:
+  person:
+  - pedestrian
+  - rider
+  two_wheeler:
+  - bicycle
+  - motorcycle
+h_struct:
+  rare_classes:
+  - rider
+  - motorcycle
+  - bicycle
+  - train
+  bad_weather:
+  - rainy
+  - snowy
+  - foggy
+  night_values:
+  - night
+  dense_top_decile: true

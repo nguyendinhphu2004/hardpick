@@ -1,0 +1,28 @@
+2026-12-10 11:24:58 | INFO    | hardsel.score_v3 | run 20261210-112455_score_v3_U-v3 started on 536fe264c4b4 (colab)
+2026-12-10 11:24:58 | INFO    | hardsel.score_v3 | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-112455_score_v3_U-v3
+2026-12-10 11:24:58 | INFO    | hardsel.score_v3 | active members: ['c4_yoloworld_l', 'c2_yolox'] | active TTA: ['c4_yoloworld_l']
+2026-12-10 11:25:00 | INFO    | hardsel.score_v3 | c4_yoloworld_l orig: 1311363 raw dets (18.7 / img)
+2026-12-10 11:25:00 | INFO    | hardsel.score_v3 | c2_yolox orig: 1323331 raw dets (18.9 / img)
+2026-12-10 11:25:00 | INFO    | hardsel.score_v3 | metrics[count_matching]: {"boxes_per_image_at_raw_threshold": {"ref": {"0.05": 14.81, "0.1": 10.98, "0.3": 6.36, "0.5": 4.08, "0.7": 2.3}, "c4_yoloworld_l": {"0.05": 10.71, "0.1": 7.85, "0.3": 4.17, "0.5": 2.05, "0.7": 0.61}, "c2_yolox": {"0.05": 18.9, "0.1": 14.12, "0.3": 8.56, "0.5": 6.1, "0.7": 3.99}}}
+2026-12-10 11:25:01 | INFO    | hardsel.score_v3 | c4_yoloworld_l calibrated (>= 0.05 + proxy): 18.7 dets / img
+2026-12-10 11:25:05 | INFO    | hardsel.score_v3 | c2_yolox calibrated (>= 0.05 + proxy): 14.8 dets / img
+2026-12-10 11:25:11 | INFO    | hardsel.score_v3 | label-free class weights: {'pedestrian': 3.2454, 'rider': 3.7401, 'car': 1.0, 'truck': 3.5457, 'bus': 5.0, 'train': 5.0, 'motorcycle': 5.0, 'bicycle': 5.0, 'traffic light': 3.0495, 'traffic sign': 3.1596}
+2026-12-10 11:34:13 | INFO    | hardsel.score_v3 | score summary:
+         s_cb_cmt       s_cmt       s_tta      s_rare  total_pred_dets
+count  70000.0000  70000.0000  70000.0000  70000.0000       70000.0000
+mean       0.7371      0.2342      0.3843      5.4111          18.4916
+std        0.5726      0.1319      0.3924      4.6009          10.5775
+min        0.0000      0.0000      0.0000      0.0000           0.0000
+25%        0.3098      0.1385      0.0967      1.7918          11.0000
+50%        0.5822      0.2066      0.2584      4.2018          17.0000
+75%        1.0015      0.3020      0.5423      7.5345          25.0000
+max        4.4422      0.9504      3.6793     38.4663         106.0000
+2026-12-10 11:34:13 | INFO    | hardsel.score_v3 | spearman:
+            s_cb_cmt  s_cmt  s_tta  s_rare  n_clusters
+s_cb_cmt       1.000  0.929  0.763   0.849       0.673
+s_cmt          0.929  1.000  0.703   0.796       0.692
+s_tta          0.763  0.703  1.000   0.677       0.681
+s_rare         0.849  0.796  0.677   1.000       0.618
+n_clusters     0.673  0.692  0.681   0.618       1.000
+2026-12-10 11:34:13 | INFO    | hardsel.score_v3 | metrics: {"n_images": 70000, "scores_file": "/content/drive/MyDrive/ai20k_hardsel/outputs/scores/U_scores_v3.parquet", "lighting_file": "/content/drive/MyDrive/ai20k_hardsel/outputs/scores/U_lighting_v3.parquet", "class_weights": {"pedestrian": 3.2454, "rider": 3.7401, "car": 1.0, "truck": 3.5457, "bus": 5.0, "train": 5.0, "motorcycle": 5.0, "bicycle": 5.0, "traffic light": 3.0495, "traffic sign": 3.1596}}
+2026-12-10 11:34:13 | INFO    | hardsel.score_v3 | run 20261210-112455_score_v3_U-v3 finished: ok in 557.7s

@@ -1,0 +1,5 @@
+2026-12-10 08:12:08 | INFO    | hardsel.prepare_data | run 20261210-081206_prepare_data started on 452b7c968446 (colab)
+2026-12-10 08:12:08 | INFO    | hardsel.prepare_data | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-081206_prepare_data
+2026-12-10 08:12:08 | INFO    | hardsel.prepare_data | parsing bdd2018 labels from /content/data/bdd100k/labels/100k
+2026-12-10 08:12:54 | INFO    | hardsel.prepare_data | metrics: {"n_images": {"train": 70000, "val": 10000}, "n_boxes": 1473983, "n_boxes_valid": 660411, "images_without_gt": 0, "boxes_per_class": {"pedestrian": 104700, "rider": 5171, "car": 816661, "truck": 34259, "bus": 13285, "train": 151, "motorcycle": 3454, "bicycle": 8234, "traffic light": 213192, "traffic sign": 274876}}
+2026-12-10 08:12:54 | INFO    | hardsel.prepare_data | run 20261210-081206_prepare_data finished: ok in 47.0s

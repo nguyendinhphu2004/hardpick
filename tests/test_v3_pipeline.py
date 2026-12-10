@@ -349,6 +349,7 @@ def test_all_in_one_notebook_requirements():
         "run_cmd",
         "is_valid_parquet",
         "is_valid_checkpoint",
+        "is_train_run_complete",
         "pandas",
         "tensorboard",
         "transformers",
@@ -674,3 +675,89 @@ def test_score_and_select_v3_cli_one_and_two_members(tmp_path):
     assert len(sel_b) == 8 and len(set(sel_b)) == 8
     assert len(sel_b_mild) == 8 and len(set(sel_b_mild)) == 8
     assert (splits_dir / "sel_one" / "stats_v3.csv").exists()
+
+
+def test_is_train_run_complete_and_resume_ckpt(tmp_path):
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    def _write_dummy_pth(path: Path, tag: str = "ckpt") -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("archive/data.pkl", tag.encode("utf-8"))
+        return path
+
+    runs_dir = tmp_path / "runs"
+    models_dir = tmp_path / "models" / "ds_rfdetr_m"
+    run_key = "ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0"
+
+    # Case 1: Interrupted epoch-2 run (checkpoint_best_ema.pth + checkpoint.pth exist, no summary.json)
+    r1_id = f"20261210-113520_train_{run_key}"
+    r1_dir = runs_dir / r1_id
+    m1_dir = models_dir / r1_id
+    r1_dir.mkdir(parents=True)
+    (r1_dir / "config.yaml").write_text("model:\n  train:\n    epochs: 20\n", encoding="utf-8")
+    _write_dummy_pth(m1_dir / "checkpoint_best_ema.pth", "ema-ep2")
+    ckpt1 = _write_dummy_pth(m1_dir / "checkpoint.pth", "resume-ep2")
+
+    done1, best1 = colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20)
+    assert (done1, best1) == (False, None)
+    assert colab_utils.find_latest_resume_ckpt(models_dir, run_key) == ckpt1
+
+    # Case 2: Explicitly interrupted summary.json must still return (False, None)
+    (r1_dir / "summary.json").write_text('{"status": "interrupted"}', encoding="utf-8")
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (False, None)
+
+    # Case 3: Newer dir has corrupt 0-byte checkpoint.pth -> falls back; numeric checkpoints sorted desc
+    r2_id = f"20261210-120000_train_{run_key}"
+    r2_dir = runs_dir / r2_id
+    m2_dir = models_dir / r2_id
+    r2_dir.mkdir(parents=True)
+    m2_dir.mkdir(parents=True)
+    (m2_dir / "checkpoint.pth").write_bytes(b"")  # corrupt
+    assert colab_utils.find_latest_resume_ckpt(models_dir, run_key) == ckpt1
+
+    _write_dummy_pth(m2_dir / "checkpoint0002.pth", "ep2")
+    ep5 = _write_dummy_pth(m2_dir / "checkpoint0005.pth", "ep5")
+    assert colab_utils.find_latest_resume_ckpt(models_dir, run_key) == ep5
+
+    # Case 4: Under-target completed run (epochs: 2 < min_epochs: 20)
+    (r2_dir / "config.yaml").write_text("model:\n  train:\n    epochs: 2\n", encoding="utf-8")
+    (r2_dir / "summary.json").write_text('{"status": "ok"}', encoding="utf-8")
+    best2 = _write_dummy_pth(m2_dir / "checkpoint_best_ema.pth", "ema-ep2-ok")
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (False, None)
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=2) == (True, best2)
+
+    # Case 5: Genuinely completed 20-epoch run
+    r3_id = f"20261210-180000_train_{run_key}"
+    r3_dir = runs_dir / r3_id
+    m3_dir = models_dir / r3_id
+    r3_dir.mkdir(parents=True)
+    (r3_dir / "config.yaml").write_text("model:\n  train:\n    epochs: 20\n", encoding="utf-8")
+    (r3_dir / "summary.json").write_text('{"status": "ok"}', encoding="utf-8")
+    best3 = _write_dummy_pth(m3_dir / "checkpoint_best_ema.pth", "ema-ep20")
+    (r3_dir / "checkpoint_path.txt").write_text(str(best3), encoding="utf-8")
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (True, best3)
+
+    # Case 6: Strict suffix check (colab-s00 must not match colab-s0)
+    r4_dir = runs_dir / f"20261210-190000_train_{run_key}0"
+    m4_dir = models_dir / f"20261210-190000_train_{run_key}0"
+    r4_dir.mkdir(parents=True)
+    (r4_dir / "summary.json").write_text('{"status": "ok"}', encoding="utf-8")
+    _write_dummy_pth(m4_dir / "checkpoint_best_ema.pth", "s00")
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (True, best3)
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, f"{run_key}_missing") == (False, None)
+
+
+def test_locked_v3_selections_integrity():
+    from hardsel.models.common import read_selection
+
+    sel_dir = Path("data/splits/selections_v3")
+    for fname in ("cb-strat-qbc-div_10000.txt", "cb-qbc-div-mildnight_10000.txt"):
+        ids, name = read_selection(sel_dir / fname)
+        assert len(ids) == 10000 and len(set(ids)) == 10000
+        assert name == Path(fname).stem
+
+    stats_df = pd.read_csv(sel_dir / "stats_v3.csv")
+    assert len(stats_df) == 2
+    assert set(stats_df["list"]) == {"cb-strat-qbc-div_10000", "cb-qbc-div-mildnight_10000"}

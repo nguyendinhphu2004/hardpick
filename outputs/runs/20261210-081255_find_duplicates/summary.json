@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-081255_find_duplicates",
+  "status": "ok",
+  "main_metric": "pairs<=4=259 (same prefix 137)",
+  "started": "2026-12-10T08:12:55",
+  "ended": "2026-12-10T08:17:04",
+  "duration_s": 248.7
+}

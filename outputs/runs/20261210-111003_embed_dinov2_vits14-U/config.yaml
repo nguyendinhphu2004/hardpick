@@ -1,0 +1,6 @@
+split: U
+limit: null
+batch_size: 128
+workers: 2
+model: dinov2_vits14
+skip_existing: true

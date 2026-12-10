@@ -1,0 +1,9 @@
+{
+  "error": "Traceback (most recent call last):\n  File \"/content/ai20k-final-project/scripts/11_predict.py\", line 45, in main\n    pred = ad.Predictor(cfg, ckpt)\n  File \"/content/ai20k-final-project/src/hardsel/models/yolox_adapter.py\", line 322, in __init__\n    ck = torch.load(pretrained_path(), map_location=\"cpu\", weights_only=False)\n  File \"/content/.venvs/select/lib/python3.13/site-packages/torch/serialization.py\", line 1573, in load\n    with _open_zipfile_reader(opened_file) as opened_zipfile:\n         ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^\n  File \"/content/.venvs/select/lib/python3.13/site-packages/torch/serialization.py\", line 808, in __init__\n    super().__init__(torch._C.PyTorchFileReader(name_or_buffer))\n                     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nRuntimeError: PytorchStreamReader failed reading zip archive: failed finding central directory. This is an internal miniz error. If you are seeing this error, there is a high likelihood that your checkpoint file is corrupted. This can happen if the checkpoint was not saved properly, was transferred incorrectly, or the file was modified after saving.\n",
+  "run_id": "20261210-102118_predict_c2_yolox-U-orig-v3",
+  "status": "failed",
+  "main_metric": "",
+  "started": "2026-12-10T10:21:18",
+  "ended": "2026-12-10T10:21:23",
+  "duration_s": 4.7
+}

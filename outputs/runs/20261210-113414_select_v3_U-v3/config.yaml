@@ -1,0 +1,9 @@
+split: U
+scores: v3
+embedding: dinov2_vits14
+budgets:
+- 10000
+factor: 3.5
+class_emb_alpha: 0.5
+out: selections_v3
+seed: 0

@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-081705_make_splits_v2",
+  "status": "ok",
+  "main_metric": "U=70000 V=2018 T=7943",
+  "started": "2026-12-10T08:17:05",
+  "ended": "2026-12-10T08:17:47",
+  "duration_s": 42.2
+}

@@ -1,0 +1,14 @@
+2026-12-10 11:34:16 | INFO    | hardsel.select_v3 | run 20261210-113414_select_v3_U-v3 started on 536fe264c4b4 (colab)
+2026-12-10 11:34:16 | INFO    | hardsel.select_v3 | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-113414_select_v3_U-v3
+2026-12-10 11:34:19 | INFO    | hardsel.select_v3 | domain strata on U:
+stratum
+clear_day      0.4672
+night          0.3770
+adverse_day    0.1558
+2026-12-10 11:34:33 | INFO    | hardsel.select_v3 | metrics[lock]: {"locked": {"cb-strat-qbc-div_10000": {"n": 10000, "sha256": "ff8543f71282074f3c928f1c5a2f0e6018e5856ea4f6db4258486fea67725987"}, "cb-qbc-div-mildnight_10000": {"n": 10000, "sha256": "cca33da1196fb0e4ddd766ed8ab1be0128c6001b9321b18b8a76afa061d21b4d"}}}
+2026-12-10 11:34:34 | INFO    | hardsel.select_v3 | v3 selection stats:
+                            n_images  n_boxes  gt_per_image   night  rainy_snowy  small_per_image  zero_gt  mean_s_cb_cmt  n_pedestrian
+list                                                                                                                                   
+cb-strat-qbc-div_10000         10000   223014         22.30  0.3870       0.1706            12.17        0         1.3475         26073
+cb-qbc-div-mildnight_10000     10000   223771         22.38  0.3183       0.1741            12.15        0         1.3630         26849
+2026-12-10 11:34:34 | INFO    | hardsel.select_v3 | run 20261210-113414_select_v3_U-v3 finished: ok in 19.8s

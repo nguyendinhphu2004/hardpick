@@ -1,0 +1,7 @@
+mapping:
+  L0: U
+  R_train: U
+  pool: U
+  V: V
+  T: T
+  excluded_leak: excluded_leak

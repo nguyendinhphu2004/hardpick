@@ -1,0 +1,18 @@
+2026-12-10 10:21:20 | INFO    | hardsel.predict | run 20261210-102118_predict_c2_yolox-U-orig-v3 started on 452b7c968446 (colab)
+2026-12-10 10:21:20 | INFO    | hardsel.predict | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261210-102118_predict_c2_yolox-U-orig-v3
+2026-12-10 10:21:22 | INFO    | hardsel.predict | checkpoint: coco
+2026-12-10 10:21:23 | ERROR   | hardsel.predict | run 20261210-102118_predict_c2_yolox-U-orig-v3 failed:
+Traceback (most recent call last):
+  File "/content/ai20k-final-project/scripts/11_predict.py", line 45, in main
+    pred = ad.Predictor(cfg, ckpt)
+  File "/content/ai20k-final-project/src/hardsel/models/yolox_adapter.py", line 322, in __init__
+    ck = torch.load(pretrained_path(), map_location="cpu", weights_only=False)
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/serialization.py", line 1573, in load
+    with _open_zipfile_reader(opened_file) as opened_zipfile:
+         ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/content/.venvs/select/lib/python3.13/site-packages/torch/serialization.py", line 808, in __init__
+    super().__init__(torch._C.PyTorchFileReader(name_or_buffer))
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+RuntimeError: PytorchStreamReader failed reading zip archive: failed finding central directory. This is an internal miniz error. If you are seeing this error, there is a high likelihood that your checkpoint file is corrupted. This can happen if the checkpoint was not saved properly, was transferred incorrectly, or the file was modified after saving.
+
+2026-12-10 10:21:23 | INFO    | hardsel.predict | run 20261210-102118_predict_c2_yolox-U-orig-v3 finished: failed in 4.7s

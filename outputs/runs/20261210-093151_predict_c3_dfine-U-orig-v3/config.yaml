@@ -1,0 +1,29 @@
+model:
+  name: c3_dfine
+  member_id: C3
+  framework: dfine
+  license: Apache-2.0 (code); obj2coco weights - Objects365 terms, research use
+  score_type: sigmoid
+  input:
+    resolution: 640
+  train:
+    epochs: 1
+    batch_size: 8
+  predict:
+    t_low: 0.05
+    top_n: 300
+    batch_size: 16
+    tta_hflip: true
+args:
+  model: configs/models/c3_dfine.yaml
+  checkpoint: coco
+  checkpoint_tag: null
+  split: U
+  view: orig
+  limit: null
+  batch_size: 24
+  workers: 2
+  set: []
+  eval: false
+  tag: v3
+  out: null
