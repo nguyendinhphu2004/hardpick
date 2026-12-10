@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import zipfile
 from pathlib import Path
 from typing import Iterable, Mapping
@@ -206,10 +207,112 @@ def compute_clip_lighting(
     return out_p
 
 
+def sync_selections_v3(repo_root: str | Path, drive_root: str | Path, direction: str = "restore") -> int:
+    """Backup or restore ``data/splits/selections_v3`` between repo and Google Drive."""
+    repo_sel = Path(repo_root) / "data" / "splits" / "selections_v3"
+    drive_sel = Path(drive_root) / "selections_v3"
+    if direction == "backup":
+        src_dir, dst_dir = repo_sel, drive_sel
+    elif direction == "restore":
+        src_dir, dst_dir = drive_sel, repo_sel
+    else:
+        raise ValueError(f"unknown direction {direction!r}; expected 'backup' or 'restore'")
+
+    if not src_dir.exists():
+        return 0
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for item in sorted(src_dir.iterdir()):
+        if item.is_file():
+            shutil.copy2(item, dst_dir / item.name)
+            copied += 1
+    return copied
+
+
+def package_results_bundle(
+    repo_root: str | Path,
+    drive_root: str | Path,
+    out_zip: str | Path | None = None,
+    max_run_file_mb: float = 10.0,
+) -> dict:
+    """Bundle lightweight repo-ready outputs (selections_v3, runs logs, v3_eval) into a zip file."""
+    repo = Path(repo_root)
+    drive = Path(drive_root)
+    zip_path = Path(out_zip) if out_zip is not None else (drive / "exports" / "yusei_results_bundle.zip")
+    zip_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_zip = zip_path.with_suffix(".zip.tmp")
+
+    skip_suffixes = {".pt", ".pth", ".ckpt", ".parquet", ".npy", ".bin"}
+    max_bytes = max_run_file_mb * 1024 * 1024
+    seen_arc: set[str] = set()
+    sections = {"selections_v3": 0, "runs": 0, "v3_eval": 0}
+
+    def _add_dir(zf: zipfile.ZipFile, src_dir: Path, arc_prefix: str, section_key: str, filter_runs: bool = False) -> None:
+        if not src_dir.exists():
+            return
+        for p in sorted(src_dir.rglob("*")):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(src_dir)
+            if filter_runs:
+                if p.suffix.lower() in skip_suffixes:
+                    continue
+                if "outputs" in rel.parts:
+                    continue
+                if p.stat().st_size > max_bytes:
+                    continue
+            arcname = f"{arc_prefix}/{rel.as_posix()}"
+            if arcname in seen_arc:
+                continue
+            zf.write(p, arcname=arcname)
+            seen_arc.add(arcname)
+            sections[section_key] += 1
+
+    with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        _add_dir(zf, drive / "selections_v3", "data/splits/selections_v3", "selections_v3")
+        _add_dir(zf, repo / "data" / "splits" / "selections_v3", "data/splits/selections_v3", "selections_v3")
+        _add_dir(zf, drive / "outputs" / "runs", "outputs/runs", "runs", filter_runs=True)
+        _add_dir(zf, drive / "analysis" / "v3_eval", "docs/analysis/v3_eval", "v3_eval")
+        _add_dir(zf, repo / "docs" / "analysis" / "v3_eval", "docs/analysis/v3_eval", "v3_eval")
+
+    tmp_zip.replace(zip_path)
+    return {
+        "zip_path": zip_path,
+        "n_files": sum(sections.values()),
+        "size_mb": round(zip_path.stat().st_size / (2**20), 3),
+        "sections": sections,
+    }
+
+
 __all__ = [
     "detect_gpu_profile",
     "configure_colab_paths",
     "fast_extract_subset",
     "find_latest_resume_ckpt",
     "compute_clip_lighting",
+    "sync_selections_v3",
+    "package_results_bundle",
 ]
+
+
+if __name__ == "__main__":
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(description="Colab helper CLI")
+    ap.add_argument("--clip-lighting", action="store_true", help="compute zero-shot CLIP lighting scores")
+    ap.add_argument("--split", default="U")
+    ap.add_argument("--out", required=False, default="outputs/scores/U_clip_lighting.parquet")
+    ap.add_argument("--batch-size", type=int, default=128)
+    ap.add_argument("--workers", type=int, default=4)
+    args = ap.parse_args()
+
+    if args.clip_lighting:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+        from hardsel.models.common import image_paths, split_image_ids
+
+        ids = split_image_ids(args.split)
+        out_p = compute_clip_lighting(ids, image_paths(ids), args.out, batch_size=args.batch_size, workers=args.workers)
+        print("CLIP lighting saved:", out_p)
+    else:
+        ap.print_help()

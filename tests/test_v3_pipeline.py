@@ -226,9 +226,9 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
     assert not (dest / "train" / "b.jpg").exists()
     assert (dest / "val" / "c.jpg").read_bytes() == b"imgC"
 
-    # Validate all 4 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
+    # Validate all 5 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
     nbs = sorted(Path("notebooks").glob("*.ipynb"))
-    assert len(nbs) == 4
+    assert len(nbs) == 5
     for nb_path in nbs:
         raw = nb_path.read_text(encoding="utf-8")
         assert "ghp_" not in raw, f"Token leaked in {nb_path}"
@@ -241,3 +241,100 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
             src = "".join(cell["source"])
             py_lines = [ln for ln in src.splitlines() if not ln.lstrip().startswith(("!", "%"))]
             compile("\n".join(py_lines), f"{nb_path}:cell{idx}", "exec")
+
+
+def test_sync_selections_v3_backup_and_restore(tmp_path):
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    repo1 = tmp_path / "repo1"
+    drive = tmp_path / "drive"
+    sel1 = repo1 / "data" / "splits" / "selections_v3"
+    sel1.mkdir(parents=True)
+    (sel1 / "cb-strat-qbc-div_10000.txt").write_text("img1\nimg2\n", encoding="utf-8")
+    (sel1 / "manifest.json").write_text('{"lists": {}}', encoding="utf-8")
+
+    n_bak = colab_utils.sync_selections_v3(repo1, drive, direction="backup")
+    assert n_bak == 2
+    assert (drive / "selections_v3" / "cb-strat-qbc-div_10000.txt").read_text(encoding="utf-8") == "img1\nimg2\n"
+
+    repo2 = tmp_path / "repo2"
+    n_res = colab_utils.sync_selections_v3(repo2, drive, direction="restore")
+    assert n_res == 2
+    assert (repo2 / "data" / "splits" / "selections_v3" / "manifest.json").read_text(encoding="utf-8") == '{"lists": {}}'
+
+    with pytest.raises(ValueError):
+        colab_utils.sync_selections_v3(repo2, drive, direction="invalid")
+
+
+def test_package_results_bundle_filters_and_partial(tmp_path):
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    # Partial stage: only selections_v3 present
+    repo = tmp_path / "repo"
+    drive = tmp_path / "drive"
+    (drive / "selections_v3").mkdir(parents=True)
+    (drive / "selections_v3" / "cb-strat-qbc-div_10000.txt").write_text("im1\n", encoding="utf-8")
+
+    partial = colab_utils.package_results_bundle(repo, drive)
+    assert partial["zip_path"].exists()
+    assert partial["n_files"] == 1
+    assert partial["sections"] == {"selections_v3": 1, "runs": 0, "v3_eval": 0}
+
+    # Full stage with heavy/excluded files mixed into outputs/runs
+    run_dir = drive / "outputs" / "runs" / "r1"
+    (run_dir / "outputs").mkdir(parents=True)
+    (run_dir / "metrics.json").write_text('{"mAP": 0.30}', encoding="utf-8")
+    (run_dir / "run.log").write_text("ok", encoding="utf-8")
+    (run_dir / "model.pth").write_bytes(b"weights")
+    (run_dir / "cache.parquet").write_bytes(b"parquet")
+    (run_dir / "outputs" / "nested.txt").write_text("skip", encoding="utf-8")
+    (drive / "outputs" / "runs" / "index.csv").write_text("run_id\nr1\n", encoding="utf-8")
+    (drive / "analysis" / "v3_eval").mkdir(parents=True)
+    (drive / "analysis" / "v3_eval" / "comparison_table.md").write_text("# ok\n", encoding="utf-8")
+    (drive / "analysis" / "v3_eval" / "per_class_ap.png").write_bytes(b"png")
+
+    full = colab_utils.package_results_bundle(repo, drive)
+    assert full["n_files"] == 6
+    assert full["sections"] == {"selections_v3": 1, "runs": 3, "v3_eval": 2}
+    with zipfile.ZipFile(full["zip_path"]) as zf:
+        names = set(zf.namelist())
+    assert names == {
+        "data/splits/selections_v3/cb-strat-qbc-div_10000.txt",
+        "outputs/runs/r1/metrics.json",
+        "outputs/runs/r1/run.log",
+        "outputs/runs/index.csv",
+        "docs/analysis/v3_eval/comparison_table.md",
+        "docs/analysis/v3_eval/per_class_ap.png",
+    }
+
+
+def test_all_in_one_notebook_requirements():
+    nb_path = Path("notebooks/00_all_in_one_colab.ipynb")
+    assert nb_path.exists()
+    raw = nb_path.read_text(encoding="utf-8")
+    assert "ghp_" not in raw
+    assert "git commit" not in raw
+    assert "git push" not in raw
+
+    for req in (
+        "RUN_STEP1_SETUP",
+        "RUN_STEP2_SELECT",
+        "FAST_MODE",
+        "RUN_STEP3_TRAIN_OURS",
+        "RUN_STEP3_TRAIN_RND",
+        "RUN_STEP3_TRAIN_RFDETR_L",
+        "RUN_STEP4_REPORT",
+        "AUTO_RESUME",
+        "AUTO_DOWNLOAD_ZIP",
+        "/content/.venvs",
+        "yusei_results_bundle.zip",
+    ):
+        assert req in raw, f"Missing {req} in 00_all_in_one_colab.ipynb"
+
+    data = json.loads(raw)
+    assert data["nbformat"] == 4
+    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
+    assert '_build_venv("select"' in code_src
+    assert '_build_venv("rfdetr"' in code_src
