@@ -235,6 +235,40 @@ def compute_clip_lighting(
     return out_p
 
 
+def is_valid_parquet(path: str | Path, expected_images: int | None = None) -> tuple[bool, str]:
+    """Validate that a parquet file is non-empty, readable (PAR1 metadata), and matches its .images.txt sidecar."""
+    import pyarrow.parquet as pq
+
+    p = Path(path)
+    if not p.exists() or not p.is_file():
+        return False, "missing"
+    try:
+        size = p.stat().st_size
+    except OSError as exc:
+        return False, f"stat failed ({exc})"
+    if size == 0:
+        return False, "empty (0 bytes)"
+    try:
+        pf = pq.ParquetFile(p)
+        meta = pf.metadata
+        if meta is None or meta.num_columns <= 0:
+            return False, "invalid parquet metadata"
+        num_rows = int(meta.num_rows)
+    except Exception as exc:
+        return False, f"corrupt parquet ({exc})"
+
+    side = Path(str(p) + ".images.txt")
+    if expected_images is not None and side.exists():
+        try:
+            n_ids = sum(1 for ln in side.read_text(encoding="utf-8").splitlines() if ln.strip())
+        except OSError as exc:
+            return False, f"unreadable sidecar ({exc})"
+        if n_ids != expected_images:
+            return False, f"sidecar mismatch ({n_ids} != {expected_images})"
+        return True, f"ok ({num_rows:,} rows, {n_ids:,} imgs, {size / 2**20:.1f} MB)"
+    return True, f"ok ({num_rows:,} rows, {size / 2**20:.1f} MB)"
+
+
 def sync_selections_v3(repo_root: str | Path, drive_root: str | Path, direction: str = "restore") -> int:
     """Backup or restore ``data/splits/selections_v3`` between repo and Google Drive."""
     repo_sel = Path(repo_root) / "data" / "splits" / "selections_v3"
@@ -319,6 +353,7 @@ __all__ = [
     "fast_extract_subset",
     "find_latest_resume_ckpt",
     "compute_clip_lighting",
+    "is_valid_parquet",
     "sync_selections_v3",
     "package_results_bundle",
 ]

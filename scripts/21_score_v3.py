@@ -226,14 +226,23 @@ def main() -> None:
             parts = [_score_chunk(j) for j in jobs]
         sc = pd.concat(parts).sort_index()
         sc_dst = out_dir / f"{args.split}_scores_{args.out_tag}.parquet"
-        sc.to_parquet(sc_dst)
+        sc_tmp = sc_dst.with_name(sc_dst.name + ".part")
+        sc.to_parquet(sc_tmp)
+        sc_tmp.replace(sc_dst)
 
         # Image lighting stats (cached)
         light_dst = out_dir / f"{args.split}_lighting_{args.out_tag}.parquet"
+        light_df = None
         if light_dst.exists() and not args.limit:
-            light_df = pd.read_parquet(light_dst)
-            run.log.info("reused existing lighting table: %s", light_dst)
-        else:
+            try:
+                cand_df = pd.read_parquet(light_dst)
+                if len(cand_df) == len(ids):
+                    light_df = cand_df
+                    run.log.info("reused existing lighting table: %s", light_dst)
+            except Exception as exc:
+                run.log.warning("corrupt lighting cache %s (%r) -> rebuilding", light_dst, exc)
+                light_dst.unlink(missing_ok=True)
+        if light_df is None:
             img_p = image_paths(ids)
             pairs = list(zip(ids, [str(p) for p in img_p]))
             if args.workers > 1:
@@ -244,12 +253,20 @@ def main() -> None:
             light_df = pd.DataFrame([{"image_id": iid, **vals} for iid, vals in res]).set_index("image_id").sort_index()
             clip_p = out_dir / f"{args.split}_clip_lighting.parquet"
             if clip_p.exists():
-                clip_df = pd.read_parquet(clip_p)
-                if "image_id" in clip_df.columns:
-                    clip_df = clip_df.set_index("image_id")
-                light_df = light_df.join(clip_df, how="left")
-                run.log.info("merged CLIP lighting scores from %s", clip_p)
-            light_df.to_parquet(light_dst)
+                try:
+                    clip_df = pd.read_parquet(clip_p)
+                    if "image_id" in clip_df.columns:
+                        clip_df = clip_df.set_index("image_id")
+                    if len(clip_df) >= len(ids):
+                        light_df = light_df.join(clip_df, how="left")
+                        run.log.info("merged CLIP lighting scores from %s", clip_p)
+                    else:
+                        run.log.warning("ignoring incomplete CLIP lighting cache (%d < %d)", len(clip_df), len(ids))
+                except Exception as exc:
+                    run.log.warning("ignoring unreadable CLIP lighting cache %s (%r)", clip_p, exc)
+            light_tmp = light_dst.with_name(light_dst.name + ".part")
+            light_df.to_parquet(light_tmp)
+            light_tmp.replace(light_dst)
 
         corr = sc[["s_cb_cmt", "s_cmt", "s_tta", "s_rare", "n_clusters"]].corr(method="spearman").round(3)
         run.log.info("score summary:\n%s", sc[["s_cb_cmt", "s_cmt", "s_tta", "s_rare", "total_pred_dets"]].describe().round(4).to_string())

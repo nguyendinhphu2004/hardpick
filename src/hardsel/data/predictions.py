@@ -83,7 +83,10 @@ class PredictionCache:
         meta["n_dets"] = int(len(df))
         table = table.replace_schema_metadata({**(table.schema.metadata or {}),
                                                _META_KEY: json.dumps(meta).encode()})
-        pq.write_table(table, path, compression="zstd")
+        tmp = path.with_name(path.name + ".part")
+        tmp.unlink(missing_ok=True)
+        pq.write_table(table, tmp, compression="zstd")
+        tmp.replace(path)
         Path(str(path) + ".images.txt").write_text("\n".join(self.image_ids), encoding="utf-8")
 
     @staticmethod

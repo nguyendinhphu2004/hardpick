@@ -19,7 +19,6 @@ import json
 import math
 import random
 import time
-import urllib.request
 from copy import deepcopy
 from pathlib import Path
 
@@ -33,9 +32,10 @@ from torchvision.ops import batched_nms
 
 from .. import NUM_CLASSES
 from ..utils import get_paths
-from .common import H, W
+from .common import H, W, download_verified_checkpoint
 
 WEIGHTS_URL = "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.pth"
+WEIGHTS_BYTES = 203114461
 PAD = 114.0
 
 
@@ -54,14 +54,9 @@ def build_model(cfg: dict, num_classes: int = NUM_CLASSES):
 
 
 def pretrained_path() -> Path:
-    """Official COCO checkpoint, downloaded once into outputs/checkpoints/ (GitHub release of YOLOX)."""
+    """Official COCO checkpoint, downloaded safely with exact size & zip verification."""
     p = get_paths()["artifacts"] / "checkpoints" / "yolox_m.pth"
-    if not p.exists():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".part")
-        urllib.request.urlretrieve(WEIGHTS_URL, tmp)
-        tmp.rename(p)
-    return p
+    return download_verified_checkpoint(WEIGHTS_URL, p, WEIGHTS_BYTES, require_zip=True)
 
 
 def load_pretrained(model, log) -> None:

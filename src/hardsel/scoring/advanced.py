@@ -204,11 +204,12 @@ def consensus_class_counts(
     t = build_tensors(dets, clusters)
     rep_lab, _ = _cluster_rep(t)
     ov_idx = [i for i, m in enumerate(members) if ov_members and m in ov_members]
+    min_votes = min(2, max(1, len(members)))
     n_strong = (t.present & (t.p >= common_thr)).sum(axis=1)
     p_max = t.p.max(axis=1)
     for c in range(len(clusters)):
         cid = int(rep_lab[c])
-        keep = (n_strong[c] >= 2) or (p_max[c] >= 0.70)
+        keep = (n_strong[c] >= min_votes) or (p_max[c] >= 0.70)
         if not keep and ov_idx and cid in (RIDER_ID, TRAFFIC_SIGN_ID):
             keep = any(bool(t.present[c, mi]) and float(t.p[c, mi]) >= ov_only_thr for mi in ov_idx)
         if keep:

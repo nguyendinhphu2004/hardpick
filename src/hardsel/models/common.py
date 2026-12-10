@@ -192,7 +192,202 @@ def check_probs_shape(probs: np.ndarray | None) -> None:
         raise ValueError(f"probs must have {NUM_CLASSES} columns, got {probs.shape}")
 
 
+# ------------------------------------------------------------------ verified pretrained downloads
+PRETRAINED_CHECKPOINTS: dict[str, dict] = {
+    "yolox_m.pth": {
+        "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.pth",
+        "bytes": 203114461,
+        "require_zip": True,
+    },
+    "dfine_m_obj2coco.pth": {
+        "url": "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_m_obj2coco.pth",
+        "bytes": 79117378,
+        "require_zip": True,
+    },
+}
+
+
+def is_valid_checkpoint(path: str | Path, expected_bytes: int, require_zip: bool = True) -> tuple[bool, str]:
+    """Validate existence, non-empty exact byte size, and PyTorch ZIP central directory integrity."""
+    import zipfile
+
+    p = Path(path)
+    if not p.exists() or not p.is_file():
+        return False, "missing"
+    try:
+        size = p.stat().st_size
+    except OSError as exc:
+        return False, f"stat failed ({exc})"
+    if size == 0:
+        return False, "empty (0 bytes)"
+    if expected_bytes > 0 and size != expected_bytes:
+        return False, f"size mismatch ({size} != {expected_bytes})"
+    if require_zip:
+        try:
+            if not zipfile.is_zipfile(p):
+                return False, "corrupt zip (bad header/central directory)"
+            with zipfile.ZipFile(p, "r") as zf:
+                if len(zf.namelist()) == 0:
+                    return False, "corrupt zip (empty archive)"
+        except (zipfile.BadZipFile, OSError, EOFError) as exc:
+            return False, f"corrupt zip ({exc})"
+    return True, f"ok ({size} bytes)"
+
+
+def download_verified_checkpoint(
+    url: str,
+    dest: str | Path,
+    expected_bytes: int,
+    *,
+    require_zip: bool = True,
+    retries: int = 5,
+    timeout: int = 60,
+    chunk_bytes: int = 4 * 1024 * 1024,
+    local_cache_dir: str | Path | None = None,
+    backoff_s: float = 2.0,
+    log=None,
+) -> Path:
+    """Download a pretrained checkpoint safely to local SSD, verify size + zip, and mirror atomically to ``dest``.
+
+    Always returns the local SSD path when valid so PyTorch avoids reading large checkpoints over slow FUSE
+    filesystems such as Google Drive, while persisting a verified copy at ``dest``.
+    """
+    import shutil
+    import tempfile
+    import time
+    import urllib.error
+    import urllib.request
+
+    def _emit(msg: str) -> None:
+        if log is not None:
+            log.info("%s", msg)
+        else:
+            print(msg, flush=True)
+
+    dest = Path(dest)
+    dest_part = dest.with_name(dest.name + ".part")
+    legacy_part = dest.with_suffix(".part")
+    local_dir = Path(local_cache_dir) if local_cache_dir is not None else (Path(tempfile.gettempdir()) / "hardsel_checkpoints")
+    local_dir.mkdir(parents=True, exist_ok=True)
+    local_path = local_dir / dest.name
+    local_part = local_dir / (dest.name + ".part")
+
+    def _sync_to_dest(src_local: Path) -> None:
+        if src_local.resolve() == dest.resolve():
+            return
+        ok_d, _ = is_valid_checkpoint(dest, expected_bytes, require_zip)
+        if ok_d:
+            return
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        for stale in (dest, dest_part, legacy_part):
+            stale.unlink(missing_ok=True)
+        shutil.copyfile(src_local, dest_part)
+        ok_p, reason_p = is_valid_checkpoint(dest_part, expected_bytes, require_zip)
+        if not ok_p:
+            dest_part.unlink(missing_ok=True)
+            raise OSError(f"mirrored checkpoint at {dest_part} failed verification: {reason_p}")
+        dest_part.replace(dest)
+        ok_final, reason_final = is_valid_checkpoint(dest, expected_bytes, require_zip)
+        if not ok_final:
+            dest.unlink(missing_ok=True)
+            raise OSError(f"checkpoint at {dest} failed verification after rename: {reason_final}")
+
+    # 1) Fast path: valid local SSD cache already exists
+    if is_valid_checkpoint(local_path, expected_bytes, require_zip)[0]:
+        _sync_to_dest(local_path)
+        return local_path
+
+    # 2) Persistent destination check (e.g., Google Drive): verify and copy to local SSD
+    ok_dest, reason_dest = is_valid_checkpoint(dest, expected_bytes, require_zip)
+    if ok_dest:
+        if dest.resolve() == local_path.resolve():
+            return dest
+        local_part.unlink(missing_ok=True)
+        try:
+            shutil.copyfile(dest, local_part)
+            ok_loc, _ = is_valid_checkpoint(local_part, expected_bytes, require_zip)
+            if ok_loc:
+                local_part.replace(local_path)
+                return local_path
+        except OSError as exc:
+            _emit(f"[ckpt] failed copying {dest} to local SSD ({exc!r}); will re-download")
+        local_part.unlink(missing_ok=True)
+    elif dest.exists() or dest_part.exists() or legacy_part.exists():
+        _emit(f"[ckpt] removing invalid {dest} ({reason_dest}) and stale .part files")
+        for stale in (dest, dest_part, legacy_part):
+            stale.unlink(missing_ok=True)
+
+    local_path.unlink(missing_ok=True)
+
+    # 3) Resumable chunked download to local SSD with timeout, progress, and verification
+    last_err: BaseException | None = None
+    for attempt in range(1, retries + 1):
+        have = local_part.stat().st_size if local_part.exists() else 0
+        if expected_bytes > 0 and have >= expected_bytes:
+            local_part.unlink(missing_ok=True)
+            have = 0
+        headers = {"User-Agent": "hardsel-ckpt/1.0"}
+        if have > 0:
+            headers["Range"] = f"bytes={have}-"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            _emit(f"[ckpt] downloading {dest.name} (attempt {attempt}/{retries}, start={have:,} / {expected_bytes:,} bytes)")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                status = getattr(resp, "status", None) or resp.getcode()
+                if status not in (200, 206):
+                    raise OSError(f"unexpected HTTP status {status}")
+                if have > 0 and status == 200:
+                    have = 0
+                    mode = "wb"
+                else:
+                    mode = "ab" if have > 0 else "wb"
+                done = have
+                t0 = time.time()
+                last_log_t = t0
+                last_log_b = done
+                with open(local_part, mode) as fh:
+                    while True:
+                        buf = resp.read(chunk_bytes)
+                        if not buf:
+                            break
+                        fh.write(buf)
+                        done += len(buf)
+                        now = time.time()
+                        if (done - last_log_b) >= 20 * 1024 * 1024 or (now - last_log_t) >= 10.0:
+                            dt = max(now - t0, 1e-6)
+                            speed = (done - have) / dt / (1024 * 1024)
+                            pct = (100.0 * done / expected_bytes) if expected_bytes > 0 else 0.0
+                            _emit(f"  {dest.name}: {done / 2**20:.1f} / {expected_bytes / 2**20:.1f} MB ({pct:.1f}%) @ {speed:.1f} MB/s")
+                            last_log_t = now
+                            last_log_b = done
+
+            ok_dl, reason_dl = is_valid_checkpoint(local_part, expected_bytes, require_zip)
+            if not ok_dl:
+                local_part.unlink(missing_ok=True)
+                raise OSError(f"downloaded file failed validation: {reason_dl}")
+
+            local_part.replace(local_path)
+            _sync_to_dest(local_path)
+            _emit(f"[ckpt] verified {dest.name} ({expected_bytes:,} bytes) ready at {local_path}")
+            return local_path
+        except urllib.error.HTTPError as exc:
+            last_err = exc
+            _emit(f"[ckpt] attempt {attempt}/{retries} HTTP error for {dest.name}: {exc.code} {exc.reason}")
+            if 400 <= exc.code < 500:
+                local_part.unlink(missing_ok=True)
+        except Exception as exc:
+            last_err = exc
+            _emit(f"[ckpt] attempt {attempt}/{retries} failed for {dest.name}: {exc!r}")
+            if "validation" in str(exc) or "size" in str(exc):
+                local_part.unlink(missing_ok=True)
+        if attempt < retries and backoff_s > 0:
+            time.sleep(min(15.0, backoff_s * attempt))
+
+    raise RuntimeError(f"failed to download verified checkpoint {dest.name} from {url} after {retries} attempts: {last_err}")
+
+
 __all__ = ["W", "H", "load_model_cfg", "split_image_ids", "image_paths", "subset_coco",
            "coco_with_abs_paths", "build_roboflow_layout", "select_per_query", "clip_boxes",
            "unflip_boxes", "cache_path", "COCO80_FOR_PROJECT", "COCO91_FOR_PROJECT", "MAPPED_CLASSES",
-           "coco_to_project_probs", "resolve_checkpoint", "model_dir", "check_probs_shape", "project_root"]
+           "coco_to_project_probs", "resolve_checkpoint", "model_dir", "check_probs_shape", "project_root",
+           "PRETRAINED_CHECKPOINTS", "is_valid_checkpoint", "download_verified_checkpoint"]

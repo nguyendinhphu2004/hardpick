@@ -21,7 +21,6 @@ import json
 import math
 import sys
 import time
-import urllib.request
 from copy import deepcopy
 from pathlib import Path
 
@@ -31,11 +30,12 @@ import torch.nn.functional as F
 
 from .. import NUM_CLASSES
 from ..utils import get_paths, project_root
-from .common import H, W, select_per_query
+from .common import H, W, download_verified_checkpoint, select_per_query
 
 DFINE_DIR = project_root() / "third_party" / "D-FINE"
 BASE_CFG = DFINE_DIR / "configs" / "dfine" / "objects365" / "dfine_hgnetv2_m_obj2coco.yml"
 WEIGHTS_URL = "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_m_obj2coco.pth"
+WEIGHTS_BYTES = 79117378
 
 
 def _import_dfine():
@@ -69,14 +69,9 @@ def _yaml_cfg(cfg: dict, coco_json: Path | None = None, images_root: Path | None
 
 
 def pretrained_path() -> Path:
-    """Official obj2coco checkpoint, downloaded once into outputs/checkpoints/ (authors' GitHub release)."""
+    """Official obj2coco checkpoint, downloaded safely with exact size & zip verification."""
     p = get_paths()["artifacts"] / "checkpoints" / "dfine_m_obj2coco.pth"
-    if not p.exists():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".part")
-        urllib.request.urlretrieve(WEIGHTS_URL, tmp)
-        tmp.rename(p)
-    return p
+    return download_verified_checkpoint(WEIGHTS_URL, p, WEIGHTS_BYTES, require_zip=True)
 
 
 def load_pretrained(model, log) -> None:

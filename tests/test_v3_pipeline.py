@@ -240,7 +240,10 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
                 continue
             src = "".join(cell["source"])
             py_lines = [ln for ln in src.splitlines() if not ln.lstrip().startswith(("!", "%"))]
-            compile("\n".join(py_lines), f"{nb_path}:cell{idx}", "exec")
+            code = "\n".join(py_lines)
+            import ast
+            ast.parse(code, filename=f"{nb_path}:cell{idx}")
+            compile(code, f"{nb_path}:cell{idx}", "exec")
 
 
 def test_sync_selections_v3_backup_and_restore(tmp_path):
@@ -317,17 +320,25 @@ def test_all_in_one_notebook_requirements():
     assert "ghp_" not in raw
     assert "git commit" not in raw
     assert "git push" not in raw
+    assert "wget " not in raw
+
+    data = json.loads(raw)
+    assert data["nbformat"] == 4
+    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
 
     for req in (
-        "RUN_STEP1_SETUP",
-        "RUN_STEP2_SELECT",
-        "FAST_MODE",
-        "RUN_STEP3_TRAIN_OURS",
-        "RUN_STEP3_TRAIN_RND",
-        "RUN_STEP3_TRAIN_RFDETR_L",
-        "RUN_STEP4_REPORT",
-        "AUTO_RESUME",
-        "AUTO_DOWNLOAD_ZIP",
+        "RUN_STEP1_SETUP = True",
+        "RUN_STEP2_SELECT = True",
+        "FAST_MODE = True",
+        "INCLUDE_YOLOX = True",
+        'EMBED_MODEL = "dinov2_vits14"',
+        "RUN_CLIP_LIGHTING = False",
+        "RUN_STEP3_TRAIN_OURS = True",
+        "RUN_STEP3_TRAIN_RND = False",
+        "RUN_STEP3_TRAIN_RFDETR_L = False",
+        "RUN_STEP4_REPORT = True",
+        "AUTO_RESUME = True",
+        "AUTO_DOWNLOAD_ZIP = True",
         "/content/.venvs",
         "yusei_results_bundle.zip",
         "--no-managed-python",
@@ -336,21 +347,20 @@ def test_all_in_one_notebook_requirements():
         "UV_SYSTEM_PYTHON",
         "only-if-needed",
         "run_cmd",
+        "is_valid_parquet",
+        "is_valid_checkpoint",
         "pandas",
         "tensorboard",
         "transformers",
     ):
-        assert req in raw, f"Missing {req} in 00_all_in_one_colab.ipynb"
+        assert req in code_src, f"Missing {req} in 00_all_in_one_colab.ipynb"
     assert "colab_pins.txt" not in raw
-
-    data = json.loads(raw)
-    assert data["nbformat"] == 4
-    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
     assert '_build_venv("select"' in code_src
     assert '_build_venv("rfdetr"' in code_src
 
 
 def test_run_cmd_and_colab_paths_config():
+    import re
     import subprocess
     import tomllib
     import yaml
@@ -370,3 +380,297 @@ def test_run_cmd_and_colab_paths_config():
     pyproj = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
     req_py = pyproj["project"]["requires-python"]
     assert "<3.15" in req_py and "<3.13" not in req_py
+
+    # Verify adapter byte constants without importing torch
+    yolox_src = Path("src/hardsel/models/yolox_adapter.py").read_text(encoding="utf-8")
+    dfine_src = Path("src/hardsel/models/dfine_adapter.py").read_text(encoding="utf-8")
+    assert re.search(r"WEIGHTS_BYTES\s*=\s*203114461", yolox_src)
+    assert re.search(r"WEIGHTS_BYTES\s*=\s*79117378", dfine_src)
+
+
+def test_download_verified_checkpoint_auto_recovers(tmp_path):
+    import http.server
+    import shutil
+    import threading
+    from hardsel.models.common import download_verified_checkpoint, is_valid_checkpoint
+
+    # Build a valid zip archive resembling a PyTorch checkpoint
+    valid_zip = tmp_path / "upstream_model.pth"
+    with zipfile.ZipFile(valid_zip, "w") as zf:
+        zf.writestr("archive/data.pkl", b"pytorch-dummy-payload-" * 64)
+    payload = valid_zip.read_bytes()
+    expected_len = len(payload)
+    hits = {"ok": 0}
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_GET(self):
+            if self.path == "/fail500":
+                self.send_response(500)
+                self.end_headers()
+                return
+            if self.path == "/truncated":
+                part = payload[: expected_len // 2]
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(part)))
+                self.end_headers()
+                self.wfile.write(part)
+                return
+            hits["ok"] += 1
+            rng_hdr = self.headers.get("Range")
+            if rng_hdr and rng_hdr.startswith("bytes="):
+                start = int(rng_hdr.split("=", 1)[1].split("-", 1)[0])
+                chunk = payload[start:]
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{expected_len - 1}/{expected_len}")
+                self.send_header("Content-Length", str(len(chunk)))
+                self.end_headers()
+                self.wfile.write(chunk)
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(expected_len))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base_url = f"http://127.0.0.1:{port}"
+        drive_dest = tmp_path / "drive" / "checkpoints" / "yolox_m.pth"
+        local_dir = tmp_path / "local_ssd"
+
+        # 1) Fresh download
+        got = download_verified_checkpoint(
+            f"{base_url}/yolox_m.pth", drive_dest, expected_len,
+            require_zip=True, local_cache_dir=local_dir, backoff_s=0.0,
+        )
+        assert got.parent == local_dir
+        assert got.read_bytes() == payload
+        assert drive_dest.read_bytes() == payload
+        assert hits["ok"] == 1
+
+        # 2) Empty 0-byte Drive file + stale .part files -> auto-deleted and recovered
+        shutil.rmtree(local_dir)
+        drive_dest.write_bytes(b"")
+        drive_dest.with_name(drive_dest.name + ".part").write_bytes(b"stale1")
+        drive_dest.with_suffix(".part").write_bytes(b"stale2")
+        got2 = download_verified_checkpoint(
+            f"{base_url}/yolox_m.pth", drive_dest, expected_len,
+            require_zip=True, local_cache_dir=local_dir, backoff_s=0.0,
+        )
+        assert got2.read_bytes() == payload
+        assert drive_dest.read_bytes() == payload
+        assert not drive_dest.with_name(drive_dest.name + ".part").exists()
+        assert not drive_dest.with_suffix(".part").exists()
+        assert hits["ok"] == 2
+
+        # 3) Truncated Drive file -> auto-deleted and recovered
+        shutil.rmtree(local_dir)
+        drive_dest.write_bytes(payload[: expected_len // 2])
+        got3 = download_verified_checkpoint(
+            f"{base_url}/yolox_m.pth", drive_dest, expected_len,
+            require_zip=True, local_cache_dir=local_dir, backoff_s=0.0,
+        )
+        assert got3.read_bytes() == payload
+        assert hits["ok"] == 3
+
+        # 4) Exact byte length but corrupt non-zip content -> rejected and recovered
+        shutil.rmtree(local_dir)
+        drive_dest.write_bytes(b"X" * expected_len)
+        assert not is_valid_checkpoint(drive_dest, expected_len, require_zip=True)[0]
+        got4 = download_verified_checkpoint(
+            f"{base_url}/yolox_m.pth", drive_dest, expected_len,
+            require_zip=True, local_cache_dir=local_dir, backoff_s=0.0,
+        )
+        assert got4.read_bytes() == payload
+        assert hits["ok"] == 4
+
+        # 5) Valid Drive file with empty local SSD -> copied locally WITHOUT hitting HTTP server
+        shutil.rmtree(local_dir)
+        got5 = download_verified_checkpoint(
+            f"{base_url}/yolox_m.pth", drive_dest, expected_len,
+            require_zip=True, local_cache_dir=local_dir, backoff_s=0.0,
+        )
+        assert got5.read_bytes() == payload
+        assert hits["ok"] == 4  # zero extra HTTP requests
+
+        # 6) HTTP 500 & truncated stream fail loudly
+        shutil.rmtree(local_dir)
+        bad_dest = tmp_path / "drive" / "checkpoints" / "bad.pth"
+        with pytest.raises(RuntimeError):
+            download_verified_checkpoint(
+                f"{base_url}/fail500", bad_dest, expected_len,
+                require_zip=True, retries=2, local_cache_dir=local_dir, backoff_s=0.0,
+            )
+        with pytest.raises(RuntimeError):
+            download_verified_checkpoint(
+                f"{base_url}/truncated", bad_dest, expected_len,
+                require_zip=True, retries=2, local_cache_dir=local_dir, backoff_s=0.0,
+            )
+    finally:
+        srv.shutdown()
+
+
+def test_is_valid_parquet(tmp_path):
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    p = tmp_path / "sample.parquet"
+    assert not colab_utils.is_valid_parquet(p)[0]
+
+    p.write_bytes(b"")
+    assert not colab_utils.is_valid_parquet(p)[0]
+
+    p.write_bytes(b"NOT_A_PARQUET_FILE")
+    assert not colab_utils.is_valid_parquet(p)[0]
+
+    ids = ["a", "b", "c"]
+    cache = PredictionCache.from_records(
+        [{"image_id": "a", "boxes": np.array([[10, 10, 50, 50]], np.float32),
+          "scores": np.array([0.8], np.float32), "labels": np.array([2], np.int64)}],
+        {"member": "test"},
+        ids,
+    )
+    cache.write(p)
+    assert colab_utils.is_valid_parquet(p, expected_images=3)[0]
+    assert not colab_utils.is_valid_parquet(p, expected_images=5)[0]
+
+
+def test_score_and_select_v3_cli_one_and_two_members(tmp_path):
+    import os
+    import subprocess
+    from PIL import Image
+    from hardsel import CLASSES
+    from hardsel.models.common import read_selection
+
+    # Create synthetic workspace matching all HARDSEL_PATH_* overrides
+    imgs_root = tmp_path / "images" / "100k"
+    train_dir = imgs_root / "train"
+    train_dir.mkdir(parents=True)
+    splits_dir = tmp_path / "splits"
+    splits_dir.mkdir(parents=True)
+    proc_dir = tmp_path / "processed"
+    proc_dir.mkdir(parents=True)
+    artifacts = tmp_path / "outputs"
+    runs_dir = artifacts / "runs"
+    runs_dir.mkdir(parents=True)
+    analysis_dir = tmp_path / "analysis"
+    analysis_dir.mkdir(parents=True)
+
+    n = 24
+    ids = [f"u_{i:04d}" for i in range(n)]
+    rng = np.random.default_rng(7)
+    im_rows = []
+    assign_rows = []
+    for i, iid in enumerate(ids):
+        is_night = i < 10
+        val = int(20 + (i % 5) * 3) if is_night else int(150 + (i % 5) * 5)
+        arr = np.full((36, 64, 3), val, dtype=np.uint8)
+        arr[:, ::4, :] = np.clip(arr[:, ::4, :] + 15, 0, 255)
+        Image.fromarray(arr).save(train_dir / f"{iid}.jpg")
+        row = {
+            "image_id": iid, "split": "train", "file": f"train/{iid}.jpg",
+            "weather": "clear", "scene": "city street",
+            "timeofday": "night" if is_night else "daytime",
+            "n_gt": 2 + (i % 3), "n_gt_valid": 1, "n_small": 1, "n_occluded": 0,
+        }
+        for c in CLASSES:
+            row[f"count_{c}"] = 1 if c in ("car", "rider") else 0
+        im_rows.append(row)
+        assign_rows.append({"image_id": iid, "official_split": "train", "project_split": "U", "group": f"g{i}"})
+
+    (splits_dir / "U.txt").write_text("\n".join(ids), encoding="utf-8")
+    pd.DataFrame(assign_rows).to_csv(splits_dir / "assignment.csv", index=False)
+    pd.DataFrame(im_rows).to_parquet(proc_dir / "images.parquet", index=False)
+    pd.DataFrame({"image_a": [ids[0]], "image_b": [ids[1]], "hamming": [2], "same_prefix": [False]}).to_parquet(
+        proc_dir / "near_duplicates.parquet", index=False
+    )
+
+    emb_dir = artifacts / "embeddings"
+    emb_dir.mkdir(parents=True)
+    emb = rng.normal(0, 1, (n, 16)).astype(np.float16)
+    np.save(emb_dir / "U_dinov2_vits14.npy", emb)
+    (emb_dir / "U_dinov2_vits14.npy.ids.txt").write_text("\n".join(ids), encoding="utf-8")
+
+    def _write_cache(member: str, view: str, jitter: float, drop_odd: bool):
+        recs = []
+        for i, iid in enumerate(ids):
+            boxes = np.array([
+                [100.0 + (i % 4) * 5, 100.0, 220.0, 200.0],
+                [300.0, 120.0, 330.0, 190.0],
+            ], dtype=np.float32)
+            scores = np.array([0.85 - 0.02 * i, 0.72 - 0.01 * i], dtype=np.float32)
+            labels = np.array([2, 1 if member == "c4_yoloworld_l" else 0], dtype=np.int64)
+            if view == "hflip":
+                boxes = boxes + jitter
+                if drop_odd and (i % 2 == 1):
+                    boxes, scores, labels = boxes[:1], scores[:1], labels[:1]
+            recs.append({"image_id": iid, "boxes": boxes, "scores": scores, "labels": labels})
+        c_path = artifacts / "cache" / member / f"U_{view}_v3.parquet"
+        PredictionCache.from_records(recs, {"member": member, "view": view}, ids).write(c_path)
+
+    _write_cache("c4_yoloworld_l", "orig", 0.0, False)
+    _write_cache("c4_yoloworld_l", "hflip", 18.0, True)
+    _write_cache("c2_yolox", "orig", 0.0, False)
+
+    repo_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    env.update({
+        "HARDSEL_ENV": "local",
+        "HARDSEL_ROOT": str(repo_root),
+        "HARDSEL_PATH_DATA_RAW": str(tmp_path),
+        "HARDSEL_PATH_IMAGES": str(imgs_root),
+        "HARDSEL_PATH_DATA_PROCESSED": str(proc_dir),
+        "HARDSEL_PATH_SPLITS": str(splits_dir),
+        "HARDSEL_PATH_ARTIFACTS": str(artifacts),
+        "HARDSEL_PATH_RUNS": str(runs_dir),
+        "HARDSEL_PATH_ANALYSIS": str(analysis_dir),
+    })
+
+    # Case A: 2 members (c4_yoloworld_l orig+hflip + c2_yolox orig)
+    subprocess.run([
+        sys.executable, str(repo_root / "scripts" / "21_score_v3.py"),
+        "--split", "U", "--members", "c4_yoloworld_l", "c2_yolox",
+        "--tta-members", "c4_yoloworld_l", "--tag", "v3", "--out-tag", "v3_two",
+        "--allow-missing", "--workers", "1",
+    ], env=env, check=True)
+    sc_two = pd.read_parquet(artifacts / "scores" / "U_scores_v3_two.parquet")
+    assert float(sc_two["s_cb_cmt"].sum()) > 0.0
+    assert float(sc_two["s_tta"].sum()) > 0.0
+    assert float(sc_two["s_rare"].sum()) > 0.0
+
+    subprocess.run([
+        sys.executable, str(repo_root / "scripts" / "31_select_v3.py"),
+        "--split", "U", "--scores", "v3_two", "--embedding", "dinov2_vits14",
+        "--budgets", "8", "--out", "sel_two",
+    ], env=env, check=True)
+    sel_a, _ = read_selection(splits_dir / "sel_two" / "cb-strat-qbc-div_8.txt")
+    assert len(sel_a) == 8 and len(set(sel_a)) == 8
+    assert not ({ids[0], ids[1]} <= set(sel_a))
+    assert (splits_dir / "sel_two" / "stats_v3.csv").exists()
+
+    # Case B: 1 member (c4_yoloworld_l orig+hflip only, INCLUDE_YOLOX=False)
+    subprocess.run([
+        sys.executable, str(repo_root / "scripts" / "21_score_v3.py"),
+        "--split", "U", "--members", "c4_yoloworld_l",
+        "--tta-members", "c4_yoloworld_l", "--tag", "v3", "--out-tag", "v3_one",
+        "--allow-missing", "--workers", "1",
+    ], env=env, check=True)
+    sc_one = pd.read_parquet(artifacts / "scores" / "U_scores_v3_one.parquet")
+    assert float(sc_one["s_tta"].sum()) > 0.0
+    assert float(sc_one["s_rare"].sum()) > 0.0
+
+    subprocess.run([
+        sys.executable, str(repo_root / "scripts" / "31_select_v3.py"),
+        "--split", "U", "--scores", "v3_one", "--embedding", "dinov2_vits14",
+        "--budgets", "8", "--out", "sel_one",
+    ], env=env, check=True)
+    sel_b, _ = read_selection(splits_dir / "sel_one" / "cb-strat-qbc-div_8.txt")
+    sel_b_mild, _ = read_selection(splits_dir / "sel_one" / "cb-qbc-div-mildnight_8.txt")
+    assert len(sel_b) == 8 and len(set(sel_b)) == 8
+    assert len(sel_b_mild) == 8 and len(set(sel_b_mild)) == 8
+    assert (splits_dir / "sel_one" / "stats_v3.csv").exists()

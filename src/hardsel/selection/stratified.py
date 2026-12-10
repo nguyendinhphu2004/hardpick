@@ -54,12 +54,19 @@ def within_stratum_combined_score(
     weights: tuple[float, float, float] = (0.45, 0.25, 0.30),
     lighting_df: pd.DataFrame | None = None,
 ) -> pd.Series:
-    """Percentile-rank normalize ``(s_cb_cmt, s_tta, s_rare)`` inside each stratum and combine linearly."""
-    w_cb, w_tta, w_rare = (float(x) for x in weights)
-    has_tta = "s_tta" in scores_df.columns and float(scores_df["s_tta"].abs().sum()) > 0.0
-    if not has_tta:
-        denom = max(w_cb + w_rare, 1e-9)
-        w_cb, w_tta, w_rare = w_cb / denom, 0.0, w_rare / denom
+    """Percentile-rank normalize active signals ``(s_cb_cmt, s_tta, s_rare)`` inside each stratum."""
+    raw_w = [float(x) for x in weights]
+    cols = ("s_cb_cmt", "s_tta", "s_rare")
+    active = [
+        (c in scores_df.columns and scores_df[c].nunique(dropna=True) > 1)
+        for c in cols
+    ]
+    eff_w = [w if ok else 0.0 for w, ok in zip(raw_w, active)]
+    w_sum = sum(eff_w)
+    if w_sum > 0.0:
+        w_cb, w_tta, w_rare = (w / w_sum for w in eff_w)
+    else:
+        w_cb, w_tta, w_rare = 0.0, 0.0, 0.0
 
     s_aligned = strata.reindex(scores_df.index)
     out = pd.Series(0.0, index=scores_df.index, dtype=np.float64)
@@ -67,9 +74,12 @@ def within_stratum_combined_score(
     for s_name in s_aligned.unique():
         mask = s_aligned == s_name
         sub = scores_df.loc[mask]
-        r_cb = sub["s_cb_cmt"].rank(pct=True, method="average")
-        r_rare = sub["s_rare"].rank(pct=True, method="average")
-        r_tta = sub["s_tta"].rank(pct=True, method="average") if has_tta else 0.0
+        if w_sum <= 0.0:
+            out.loc[mask] = 0.5
+            continue
+        r_cb = sub["s_cb_cmt"].rank(pct=True, method="average") if w_cb > 0.0 else 0.0
+        r_tta = sub["s_tta"].rank(pct=True, method="average") if w_tta > 0.0 else 0.0
+        r_rare = sub["s_rare"].rank(pct=True, method="average") if w_rare > 0.0 else 0.0
         out.loc[mask] = w_cb * r_cb + w_tta * r_tta + w_rare * r_rare
 
     # Anti-noise guard: penalize degenerate zero-detection or severely blurred/blank frames
