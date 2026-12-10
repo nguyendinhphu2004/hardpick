@@ -28,6 +28,7 @@ colab:
   root: /content/hardsel
   data_raw: /content/drive/MyDrive/bdd100k
   images: /content/drive/MyDrive/bdd100k/images/100k
+  labels: /content/drive/MyDrive/bdd100k/labels/100k
   data_processed: /content/drive/MyDrive/hardsel/processed
   splits: /content/drive/MyDrive/hardsel/splits
   artifacts: /content/drive/MyDrive/hardsel/outputs

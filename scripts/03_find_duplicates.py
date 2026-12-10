@@ -95,6 +95,7 @@ def main() -> None:
                 ax.axis("off")
         fig.tight_layout()
         out = paths["analysis"] / "figures" / "E0_near_duplicate_pairs.png"
+        out.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out, dpi=110)
         run.log.info("figure: %s", out)
 

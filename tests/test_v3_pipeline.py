@@ -330,6 +330,11 @@ def test_all_in_one_notebook_requirements():
         "AUTO_DOWNLOAD_ZIP",
         "/content/.venvs",
         "yusei_results_bundle.zip",
+        "--no-managed-python",
+        "run_cmd",
+        "pandas",
+        "tensorboard",
+        "transformers",
     ):
         assert req in raw, f"Missing {req} in 00_all_in_one_colab.ipynb"
 
@@ -338,3 +343,20 @@ def test_all_in_one_notebook_requirements():
     code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
     assert '_build_venv("select"' in code_src
     assert '_build_venv("rfdetr"' in code_src
+
+
+def test_run_cmd_and_colab_paths_config():
+    import subprocess
+    import yaml
+
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    colab_utils.run_cmd([sys.executable, "-c", "print('hello')"])
+    with pytest.raises(subprocess.CalledProcessError) as exc_info:
+        colab_utils.run_cmd([sys.executable, "-c", "import sys; print('boom', file=sys.stderr); sys.exit(2)"])
+    assert exc_info.value.returncode == 2
+    assert "boom" in exc_info.value.output
+
+    paths_cfg = yaml.safe_load(Path("configs/paths.yaml").read_text(encoding="utf-8"))
+    assert "labels" in paths_cfg["colab"]

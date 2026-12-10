@@ -1,11 +1,13 @@
 """Shared Google Colab helpers: GPU profiling, selective fast unzip, Drive/SSD path wiring, CLIP lighting."""
 from __future__ import annotations
 
+import collections
 import os
 import shutil
+import subprocess
 import zipfile
 from pathlib import Path
-from typing import Iterable, Mapping
+from typing import Iterable, Mapping, Sequence
 
 CHUNK = 8 * 2**20
 
@@ -79,7 +81,33 @@ def configure_colab_paths(
         os.environ[k] = v
         if k.startswith("HARDSEL_PATH_") and not k.endswith("_SPLITS"):
             Path(v).mkdir(parents=True, exist_ok=True)
+    (Path(mapping["HARDSEL_PATH_ANALYSIS"]) / "figures").mkdir(parents=True, exist_ok=True)
     return {k: Path(v) for k, v in mapping.items() if k != "HARDSEL_ENV"}
+
+
+def run_cmd(cmd: Sequence[str], env: Mapping[str, str] | None = None, cwd: str | Path | None = None) -> None:
+    """Run a subprocess with live merged stdout/stderr streaming (for Colab notebook cells)."""
+    child_env = dict(os.environ if env is None else env)
+    child_env["PYTHONUNBUFFERED"] = "1"
+    cmd_list = [str(c) for c in cmd]
+    proc = subprocess.Popen(
+        cmd_list,
+        env=child_env,
+        cwd=str(cwd) if cwd is not None else None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+    tail: collections.deque[str] = collections.deque(maxlen=80)
+    assert proc.stdout is not None
+    for line in proc.stdout:
+        print(line, end="", flush=True)
+        tail.append(line)
+    rc = proc.wait()
+    if rc != 0:
+        print(f"\n[ERROR] Command failed (exit {rc}): {' '.join(cmd_list)}", flush=True)
+        raise subprocess.CalledProcessError(rc, cmd_list, output="".join(tail))
 
 
 def fast_extract_subset(
@@ -287,6 +315,7 @@ def package_results_bundle(
 __all__ = [
     "detect_gpu_profile",
     "configure_colab_paths",
+    "run_cmd",
     "fast_extract_subset",
     "find_latest_resume_ckpt",
     "compute_clip_lighting",
