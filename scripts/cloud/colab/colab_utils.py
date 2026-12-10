@@ -89,7 +89,12 @@ def configure_colab_paths(
     return {k: Path(v) for k, v in mapping.items() if k != "HARDSEL_ENV"}
 
 
-def run_cmd(cmd: Sequence[str], env: Mapping[str, str] | None = None, cwd: str | Path | None = None) -> None:
+def run_cmd(
+    cmd: Sequence[str],
+    env: Mapping[str, str] | None = None,
+    cwd: str | Path | None = None,
+    ok_codes: Iterable[int] = (0,),
+) -> int:
     """Run a subprocess with live merged stdout/stderr streaming (for Colab notebook cells)."""
     child_env = dict(os.environ if env is None else env)
     child_env["PYTHONUNBUFFERED"] = "1"
@@ -109,9 +114,10 @@ def run_cmd(cmd: Sequence[str], env: Mapping[str, str] | None = None, cwd: str |
         print(line, end="", flush=True)
         tail.append(line)
     rc = proc.wait()
-    if rc != 0:
+    if rc not in set(ok_codes):
         print(f"\n[ERROR] Command failed (exit {rc}): {' '.join(cmd_list)}", flush=True)
         raise subprocess.CalledProcessError(rc, cmd_list, output="".join(tail))
+    return rc
 
 
 def fast_extract_subset(

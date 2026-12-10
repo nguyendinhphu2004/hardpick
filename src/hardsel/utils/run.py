@@ -209,9 +209,16 @@ class RunContext:
         status = "ok"
         summary: dict[str, Any] = {}
         if exc_type is not None:
-            status = "interrupted" if exc_type is KeyboardInterrupt else "failed"
-            summary["error"] = "".join(traceback.format_exception(exc_type, exc, tb))
-            self.log.error("run %s %s:\n%s", self.run_id, status, summary["error"])
+            custom_status = getattr(exc, "run_status", None)
+            if custom_status:
+                status = str(custom_status)
+            else:
+                status = "interrupted" if exc_type is KeyboardInterrupt else "failed"
+            if status == "paused":
+                self.log.info("run %s paused: %s", self.run_id, exc)
+            else:
+                summary["error"] = "".join(traceback.format_exception(exc_type, exc, tb))
+                self.log.error("run %s %s:\n%s", self.run_id, status, summary["error"])
         dur = time.time() - self._t0
         summary.update({
             "run_id": self.run_id, "status": status, "main_metric": self.main_metric,

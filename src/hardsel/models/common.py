@@ -386,8 +386,52 @@ def download_verified_checkpoint(
     raise RuntimeError(f"failed to download verified checkpoint {dest.name} from {url} after {retries} attempts: {last_err}")
 
 
+SESSION_PAUSE_EXIT_CODE = 42
+
+
+class SessionEpochLimitReached(Exception):
+    """Raised when a training run pauses cleanly after its per-session epoch cap."""
+
+    run_status = "paused"
+
+    def __init__(self, completed_epochs: int, total_epochs: int, out_dir: str | Path):
+        self.completed_epochs = int(completed_epochs)
+        self.total_epochs = int(total_epochs)
+        self.out_dir = Path(out_dir)
+        super().__init__(
+            f"Paused cleanly after {self.completed_epochs}/{self.total_epochs} epochs in {self.out_dir}"
+        )
+
+
+class SessionEpochTracker:
+    """Track epochs completed in the current process and request clean stop before total_epochs."""
+
+    def __init__(self, max_session_epochs: int, total_epochs: int):
+        self.max_session_epochs = int(max_session_epochs)
+        self.total_epochs = int(total_epochs)
+        self.ran_epochs = 0
+        self.completed_epochs = 0
+        self.stopped_early = False
+
+    def on_epoch_end(self, trainer) -> bool:
+        if getattr(trainer, "sanity_checking", False):
+            return False
+        self.ran_epochs += 1
+        self.completed_epochs = int(getattr(trainer, "current_epoch", 0)) + 1
+        if (
+            self.max_session_epochs > 0
+            and self.ran_epochs >= self.max_session_epochs
+            and self.completed_epochs < self.total_epochs
+        ):
+            trainer.should_stop = True
+            self.stopped_early = True
+            return True
+        return False
+
+
 __all__ = ["W", "H", "load_model_cfg", "split_image_ids", "image_paths", "subset_coco",
            "coco_with_abs_paths", "build_roboflow_layout", "select_per_query", "clip_boxes",
            "unflip_boxes", "cache_path", "COCO80_FOR_PROJECT", "COCO91_FOR_PROJECT", "MAPPED_CLASSES",
            "coco_to_project_probs", "resolve_checkpoint", "model_dir", "check_probs_shape", "project_root",
-           "PRETRAINED_CHECKPOINTS", "is_valid_checkpoint", "download_verified_checkpoint"]
+           "PRETRAINED_CHECKPOINTS", "is_valid_checkpoint", "download_verified_checkpoint",
+           "SESSION_PAUSE_EXIT_CODE", "SessionEpochLimitReached", "SessionEpochTracker"]

@@ -821,11 +821,86 @@ def test_resume_train_notebook_requirements():
         "find_latest_resume_ckpt",
         "prune_old_periodic_ckpts",
         "--out-dir",
+        'DRIVE_ROOT = "/content/drive/MyDrive/ai20k_hardsel"',
+        "MAX_EPOCHS_THIS_SESSION = 5",
+        "--max-session-epochs",
+        "ok_codes=(0, 42)",
+        ".colab_write_check",
         "DOWNLOAD_ZIP_WHEN_DONE = True",
         "FORCE_DOWNLOAD_PARTIAL_ZIP = False",
         "yusei_results_final_",
     ):
         assert req in code_src, f"Missing {req} in 05_resume_train_colab.ipynb"
+
+
+def test_session_epoch_tracker_and_run_context_paused(tmp_path):
+    import csv
+    import subprocess
+    from types import SimpleNamespace
+    from hardsel.models.common import SessionEpochLimitReached, SessionEpochTracker
+    from hardsel.utils.run import RunContext
+
+    sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
+    import colab_utils
+
+    # Case 1: Resuming at epoch 2 with max_session_epochs=5 stops after epoch 6 (completed 7/20)
+    t1 = SessionEpochTracker(max_session_epochs=5, total_epochs=20)
+    trainer = SimpleNamespace(sanity_checking=True, current_epoch=2, should_stop=False)
+    assert t1.on_epoch_end(trainer) is False
+    assert t1.ran_epochs == 0
+
+    trainer.sanity_checking = False
+    for ep in range(2, 6):
+        trainer.current_epoch = ep
+        assert t1.on_epoch_end(trainer) is False
+        assert trainer.should_stop is False
+    trainer.current_epoch = 6
+    assert t1.on_epoch_end(trainer) is True
+    assert trainer.should_stop is True
+    assert t1.stopped_early is True
+    assert t1.completed_epochs == 7
+
+    # Case 2: Resuming at epoch 15 with 5 remaining finishes epoch 20 cleanly without early stop
+    t2 = SessionEpochTracker(max_session_epochs=5, total_epochs=20)
+    trainer2 = SimpleNamespace(sanity_checking=False, current_epoch=15, should_stop=False)
+    for ep in range(15, 20):
+        trainer2.current_epoch = ep
+        assert t2.on_epoch_end(trainer2) is False
+    assert trainer2.should_stop is False
+    assert t2.stopped_early is False
+    assert t2.completed_epochs == 20
+
+    # Case 3: RunContext records status == "paused" without error traceback; is_train_run_complete -> False
+    runs_dir = tmp_path / "runs"
+    models_dir = tmp_path / "models" / "ds_rfdetr_m"
+    run_key = "ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0"
+    tag = run_key
+    with pytest.raises(SessionEpochLimitReached):
+        with RunContext("train", config={"model": {"train": {"epochs": 20}}}, tag=tag, runs_dir=runs_dir) as run:
+            paused_dir = models_dir / run.run_id
+            paused_dir.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(paused_dir / "checkpoint_best_ema.pth", "w") as zf:
+                zf.writestr("archive/data.pkl", b"ema-ep7")
+            run.main_metric = "paused 7/20ep (resume ready)"
+            raise SessionEpochLimitReached(7, 20, paused_dir)
+
+    rdirs = list(runs_dir.glob(f"*_train_{run_key}"))
+    assert len(rdirs) == 1
+    summary = json.loads((rdirs[0] / "summary.json").read_text(encoding="utf-8"))
+    assert summary["status"] == "paused"
+    assert "error" not in summary
+    with open(runs_dir / "index.csv", newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 1 and rows[0]["status"] == "paused"
+    assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (False, None)
+
+    # Case 4: run_cmd(..., ok_codes=(0, 42)) returns 42 without raising
+    rc = colab_utils.run_cmd([sys.executable, "-c", "import sys; sys.exit(42)"], ok_codes=(0, 42))
+    assert rc == 42
+    with pytest.raises(subprocess.CalledProcessError):
+        colab_utils.run_cmd([sys.executable, "-c", "import sys; sys.exit(42)"])
+
+    assert '"--max-session-epochs"' in Path("scripts/10_train.py").read_text(encoding="utf-8")
 
 
 def test_locked_v3_selections_integrity():
