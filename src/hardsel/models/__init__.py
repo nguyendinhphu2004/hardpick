@@ -6,8 +6,20 @@ from __future__ import annotations
 
 import importlib
 
-ADAPTERS = {"rfdetr": "rfdetr_adapter", "torchvision": "torchvision_adapter", "yolox": "yolox_adapter", "dfine": "dfine_adapter"}
-VENV_OF = {"rfdetr": "rfdetr", "torchvision": "torchvision", "yolox": "yolox", "dfine": "dfine"}
+ADAPTERS = {
+    "rfdetr": "rfdetr_adapter",
+    "torchvision": "torchvision_adapter",
+    "yolox": "yolox_adapter",
+    "dfine": "dfine_adapter",
+    "yoloworld": "yoloworld_adapter",
+}
+VENV_OF = {
+    "rfdetr": "rfdetr",
+    "torchvision": "torchvision",
+    "yolox": "yolox",
+    "dfine": "dfine",
+    "yoloworld": "yoloworld",
+}
 
 
 def get_adapter(framework: str):

@@ -37,14 +37,30 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--model", default="dinov2_vits14")
+    ap.add_argument("--skip-existing", action="store_true")
     args = ap.parse_args()
 
     with RunContext("embed", config=vars(args), tag=f"{args.model}-{args.split}") as run:
+        ids = split_image_ids(args.split, args.limit)
+        dst = get_paths()["artifacts"] / "embeddings" / f"{args.split}_{args.model}.npy"
+        ids_dst = Path(str(dst) + ".ids.txt")
+        if args.skip_existing and dst.exists() and ids_dst.exists():
+            existing_ids = [i for i in ids_dst.read_text(encoding="utf-8").split("\n") if i]
+            if existing_ids == ids:
+                run.log.info("skip existing embeddings: %s (%d images)", dst, len(ids))
+                run.main_metric = f"skipped ({len(ids)} existing)"
+                return
+
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         model = torch.hub.load("facebookresearch/dinov2", args.model).to(dev).eval()
-        ids = split_image_ids(args.split, args.limit)
-        dl = torch.utils.data.DataLoader(ImageFiles(ids, image_paths(ids)), batch_size=args.batch_size,
-                                         num_workers=args.workers, collate_fn=lambda b: list(zip(*b)))
+        dl = torch.utils.data.DataLoader(
+            ImageFiles(ids, image_paths(ids)),
+            batch_size=args.batch_size,
+            num_workers=args.workers,
+            collate_fn=lambda b: list(zip(*b)),
+            pin_memory=torch.cuda.is_available(),
+            persistent_workers=args.workers > 0,
+        )
         mean, std = MEAN.to(dev), STD.to(dev)
         out, done, t0 = [], 0, time.time()
         with torch.no_grad():
@@ -59,10 +75,9 @@ def main() -> None:
                     el = time.time() - t0
                     run.log.info("embedded %d/%d (%.0f img/s)", done, len(ids), done / el)
         emb = np.concatenate(out)
-        dst = get_paths()["artifacts"] / "embeddings" / f"{args.split}_{args.model}.npy"
         dst.parent.mkdir(parents=True, exist_ok=True)
         np.save(dst, emb)
-        Path(str(dst) + ".ids.txt").write_text("\n".join(ids), encoding="utf-8")
+        ids_dst.write_text("\n".join(ids), encoding="utf-8")
         wall = time.time() - t0
         run.log_metrics({"n": int(len(emb)), "dim": int(emb.shape[1]), "img_per_s": round(len(ids) / wall, 1),
                          "file": str(dst)})

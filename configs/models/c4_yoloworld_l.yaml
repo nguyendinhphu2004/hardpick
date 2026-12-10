@@ -1,0 +1,11 @@
+# v3 committee C4 - YOLO-Worldv2-L open-vocabulary detector (10 BDD100K classes zero-shot).
+# Covers rider, traffic sign, and train directly via text prompts so the committee is no longer
+# blind to 20% of the BDD100K mAP taxonomy. Runs in ~12 min for 70k images on Colab T4/L4.
+name: c4_yoloworld_l
+member_id: C4
+framework: yoloworld
+weights: yolov8l-worldv2.pt
+license: AGPL-3.0 (ultralytics), Apache-2.0 adapter
+score_type: sigmoid
+input: {resolution: 640}
+predict: {t_low: 0.03, top_n: 300, nms_iou: 0.65, batch_size: 32, tta_hflip: true}

@@ -1,0 +1,13 @@
+# v3 downstream Track 2 (high-accuracy model on the selected 10k images):
+# RF-DETR-L @ 704px, official COCO checkpoint, finetuned on the 10 BDD100K classes.
+# Keeps effective batch size = 16 (batch_size x grad_accum) and 20 epochs / lr_drop 15;
+# colab_utils.detect_gpu_profile() adapts batch_size/grad_accum dynamically to T4/L4/A100 VRAM.
+name: ds_rfdetr_l_704
+framework: rfdetr
+variant: large
+license: Apache-2.0
+score_type: sigmoid
+input: {resolution: 704, mode: square}
+train: {epochs: 20, lr_drop: 15, batch_size: 4, grad_accum: 4, lr: 1.0e-4, checkpoint_interval: 1,
+        num_workers: 4, amp: true, early_stopping: false, seed: 0}
+predict: {t_low: 0.05, top_n: 300, batch_size: 8}
