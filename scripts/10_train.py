@@ -38,6 +38,7 @@ def main() -> None:
                                          "SHA-256 checked against manifest.json; images come from --train")
     ap.add_argument("--set", nargs="*", default=[], help="config overrides a.b=v")
     ap.add_argument("--resume")
+    ap.add_argument("--out-dir", help="reuse an existing model output directory when resuming across sessions")
     ap.add_argument("--eval", action="store_true", help="COCO-evaluate the checkpoint on --val after training")
     ap.add_argument("--tag", default="")
     args = ap.parse_args()
@@ -61,7 +62,7 @@ def main() -> None:
     with RunContext("train", config={"model": cfg, "args": vars(args)}, tag=tag, seed=seed) as run:
         set_seed(seed)
         ad = get_adapter(cfg["framework"])
-        out = model_dir(cfg["name"], run.run_id)
+        out = Path(args.out_dir) if args.out_dir else model_dir(cfg["name"], run.run_id)
         out.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
         if cfg["framework"] == "rfdetr":

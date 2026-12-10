@@ -12,6 +12,8 @@ from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
 CHUNK = 8 * 2**20
+_PERIODIC_CKPT_RE = re.compile(r"^checkpoint_?(\d+)\.(ckpt|pth)$")
+_LIGHTNING_EPOCH_RE = re.compile(r"epoch=(\d+)")
 
 
 def detect_gpu_profile(model_kind: str = "rfdetr_m") -> dict:
@@ -168,39 +170,60 @@ def find_latest_resume_ckpt(models_dir: str | Path, run_substring: str) -> Path 
     if not root.exists():
         return None
     dirs = sorted((d for d in root.iterdir() if d.is_dir() and run_substring in d.name), reverse=True)
-    epoch_pat = re.compile(r"^checkpoint(\d+)\.pth$")
     for d in dirs:
-        candidates = [d / name for name in ("checkpoint.pth", "last.ckpt", "last.pth")]
-        numbered: list[tuple[int, Path]] = []
-        for item in d.iterdir():
-            m = epoch_pat.match(item.name)
-            if m and item.is_file():
-                numbered.append((int(m.group(1)), item))
-        numbered.sort(key=lambda pair: pair[0], reverse=True)
-        candidates.extend(item for _, item in numbered)
-        for p in candidates:
+        pri: Path | None = None
+        for name in ("last.ckpt", "checkpoint.pth", "last.pth"):
+            p = d / name
             if _is_valid_pth(p):
-                return p
+                pri = p
+                break
+
+        numbered: list[tuple[int, int, Path]] = []
+        other_ckpt: list[tuple[int, Path]] = []
+        for item in d.iterdir():
+            if not item.is_file():
+                continue
+            lname = item.name.lower()
+            if "best" in lname:
+                continue
+            m = _PERIODIC_CKPT_RE.match(item.name) or (_LIGHTNING_EPOCH_RE.search(item.name) if lname.endswith(".ckpt") else None)
+            if m and _is_valid_pth(item):
+                numbered.append((int(m.group(1)), item.stat().st_mtime_ns, item))
+            elif lname.endswith(".ckpt") and item.name not in {"last.ckpt"} and _is_valid_pth(item):
+                other_ckpt.append((item.stat().st_mtime_ns, item))
+
+        numbered.sort(key=lambda t: (t[0], t[1]), reverse=True)
+        other_ckpt.sort(key=lambda t: t[0], reverse=True)
+        num_best = numbered[0][2] if numbered else None
+
+        if pri is not None and num_best is not None:
+            if num_best.stat().st_mtime_ns > pri.stat().st_mtime_ns + 5_000_000_000:
+                return num_best
+            return pri
+        if pri is not None:
+            return pri
+        if num_best is not None:
+            return num_best
+        if other_ckpt:
+            return other_ckpt[0][1]
     return None
 
 
-def is_train_run_complete(
-    runs_dir: str | Path,
-    models_dir: str | Path,
+def _find_complete_train_run(
+    runs_dir: Path,
+    models_dir: Path,
     run_substring: str,
     min_epochs: int | None = None,
-) -> tuple[bool, Path | None]:
-    """Return ``(True, best_ckpt)`` only when a matching train run exited with status ``ok``."""
-    runs_root = Path(runs_dir)
-    if not runs_root.exists():
-        return False, None
+) -> tuple[Path | None, Path | None]:
+    """Return ``(summary_json, best_ckpt)`` for the newest completed run matching ``run_substring``."""
+    if not runs_dir.exists():
+        return None, None
 
     suffix = f"_train_{run_substring}"
     matched_runs = sorted(
-        (d for d in runs_root.iterdir() if d.is_dir() and d.name.endswith(suffix)),
+        (d for d in runs_dir.iterdir() if d.is_dir() and d.name.endswith(suffix)),
         reverse=True,
     )
-    models_root = Path(models_dir)
     for rdir in matched_runs:
         summary_f = rdir / "summary.json"
         if not summary_f.is_file():
@@ -232,7 +255,7 @@ def is_train_run_complete(
                 raw = ckpt_txt.read_text(encoding="utf-8").strip()
                 if raw:
                     candidates.append(Path(raw))
-                    candidates.append(models_root / rdir.name / Path(raw).name)
+                    candidates.append(models_dir / rdir.name / Path(raw).name)
             except OSError:
                 pass
 
@@ -243,7 +266,7 @@ def is_train_run_complete(
                 raw = str(metrics.get("train", {}).get("checkpoint") or "").strip()
                 if raw:
                     candidates.append(Path(raw))
-                    candidates.append(models_root / rdir.name / Path(raw).name)
+                    candidates.append(models_dir / rdir.name / Path(raw).name)
             except (OSError, ValueError):
                 pass
 
@@ -252,13 +275,91 @@ def is_train_run_complete(
             "checkpoint_best_total.pth",
             "checkpoint_best_regular.pth",
             "checkpoint.pth",
+            "last.ckpt",
         ):
-            candidates.append(models_root / rdir.name / name)
+            candidates.append(models_dir / rdir.name / name)
 
         for cand in candidates:
             if _is_valid_pth(cand):
-                return True, cand
-    return False, None
+                return summary_f, cand
+    return None, None
+
+
+def is_train_run_complete(
+    runs_dir: str | Path,
+    models_dir: str | Path,
+    run_substring: str,
+    min_epochs: int | None = None,
+) -> tuple[bool, Path | None]:
+    """Return ``(True, best_ckpt)`` only when a matching train run exited with status ``ok``."""
+    summary_f, best_ckpt = _find_complete_train_run(
+        Path(runs_dir), Path(models_dir), run_substring, min_epochs=min_epochs
+    )
+    return (summary_f is not None and best_ckpt is not None), best_ckpt
+
+
+def is_eval_cache_fresh(
+    runs_dir: str | Path,
+    models_dir: str | Path,
+    run_substring: str,
+    cache_path: str | Path,
+    expected_images: int | None = None,
+    min_epochs: int | None = None,
+) -> tuple[bool, str]:
+    """Return ``(True, msg)`` only if training finished and ``cache_path`` is newer than train outputs."""
+    summary_f, best_ckpt = _find_complete_train_run(
+        Path(runs_dir), Path(models_dir), run_substring, min_epochs=min_epochs
+    )
+    if summary_f is None or best_ckpt is None:
+        return False, "training incomplete"
+
+    ok_p, msg_p = is_valid_parquet(cache_path, expected_images=expected_images)
+    if not ok_p:
+        return False, msg_p
+
+    ref_mtime = max(best_ckpt.stat().st_mtime, summary_f.stat().st_mtime)
+    if Path(cache_path).stat().st_mtime < ref_mtime:
+        return False, "eval cache older than completed train run"
+    return True, msg_p
+
+
+def prune_old_periodic_ckpts(
+    models_dir: str | Path,
+    run_substring: str,
+    keep_ckpt: str | Path | None,
+) -> list[Path]:
+    """Delete strictly older periodic epoch checkpoints on Drive while preserving active/best files."""
+    if keep_ckpt is None:
+        return []
+    keep_p = Path(keep_ckpt).resolve()
+    if not _is_valid_pth(keep_p):
+        return []
+
+    root = Path(models_dir)
+    if not root.exists():
+        return []
+
+    protected = {"last.ckpt", "checkpoint.pth", "last.pth"}
+    removed: list[Path] = []
+    for d in sorted(root.iterdir()):
+        if not d.is_dir() or run_substring not in d.name:
+            continue
+        for item in sorted(d.iterdir()):
+            if not item.is_file():
+                continue
+            lname = item.name.lower()
+            if item.name in protected or "best" in lname:
+                continue
+            if not _PERIODIC_CKPT_RE.match(item.name):
+                continue
+            try:
+                if item.resolve() == keep_p:
+                    continue
+                item.unlink()
+                removed.append(item)
+            except OSError:
+                continue
+    return removed
 
 
 def compute_clip_lighting(
@@ -452,6 +553,8 @@ __all__ = [
     "fast_extract_subset",
     "find_latest_resume_ckpt",
     "is_train_run_complete",
+    "is_eval_cache_fresh",
+    "prune_old_periodic_ckpts",
     "compute_clip_lighting",
     "is_valid_parquet",
     "sync_selections_v3",

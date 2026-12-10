@@ -53,7 +53,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     log.info("rfdetr train kwargs: %s", kwargs)
     model.train(**kwargs)
     for name in ("checkpoint_best_ema.pth", "checkpoint_best_total.pth", "checkpoint_best_regular.pth",
-                 "checkpoint.pth"):
+                 "checkpoint.pth", "last.ckpt"):
         p = Path(out_dir) / name
         if p.exists():
             return p

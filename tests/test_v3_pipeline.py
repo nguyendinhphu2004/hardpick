@@ -226,9 +226,9 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
     assert not (dest / "train" / "b.jpg").exists()
     assert (dest / "val" / "c.jpg").read_bytes() == b"imgC"
 
-    # Validate all 5 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
+    # Validate all 6 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
     nbs = sorted(Path("notebooks").glob("*.ipynb"))
-    assert len(nbs) == 5
+    assert len(nbs) == 6
     for nb_path in nbs:
         raw = nb_path.read_text(encoding="utf-8")
         assert "ghp_" not in raw, f"Token leaked in {nb_path}"
@@ -747,6 +747,85 @@ def test_is_train_run_complete_and_resume_ckpt(tmp_path):
     _write_dummy_pth(m4_dir / "checkpoint_best_ema.pth", "s00")
     assert colab_utils.is_train_run_complete(runs_dir, models_dir, run_key, min_epochs=20) == (True, best3)
     assert colab_utils.is_train_run_complete(runs_dir, models_dir, f"{run_key}_missing") == (False, None)
+
+    # Case 7: RF-DETR 1.13 Lightning periodic checkpoints (checkpoint_<epoch>.ckpt & last.ckpt)
+    import os
+    import time
+
+    r5_dir = tmp_path / "lightning_models" / f"20261210-200000_train_{run_key}"
+    ckpt_0 = _write_dummy_pth(r5_dir / "checkpoint_0.ckpt", "lt-ep0")
+    ckpt_4 = _write_dummy_pth(r5_dir / "checkpoint_4.ckpt", "lt-ep4")
+    last_ckpt = _write_dummy_pth(r5_dir / "last.ckpt", "lt-last")
+    # Default: prefer last.ckpt when periodic checkpoints are not >5s newer
+    assert colab_utils.find_latest_resume_ckpt(tmp_path / "lightning_models", run_key) == last_ckpt
+    # When checkpoint_4.ckpt is >5s newer than a stale last.ckpt, pick checkpoint_4.ckpt
+    now = time.time()
+    os.utime(last_ckpt, (now - 30, now - 30))
+    os.utime(ckpt_4, (now, now))
+    assert colab_utils.find_latest_resume_ckpt(tmp_path / "lightning_models", run_key) == ckpt_4
+
+    # Pruning removes strictly older periodic checkpoints but preserves active/last/best files
+    extra_pth = _write_dummy_pth(r5_dir / "checkpoint0002.pth", "old-pth")
+    best_lt = _write_dummy_pth(r5_dir / "checkpoint_best_ema.pth", "lt-best")
+    removed = colab_utils.prune_old_periodic_ckpts(tmp_path / "lightning_models", run_key, keep_ckpt=ckpt_4)
+    assert set(removed) == {ckpt_0, extra_pth}
+    assert ckpt_4.exists() and last_ckpt.exists() and best_lt.exists()
+
+    # Case 8: is_eval_cache_fresh checks training completion AND mtime >= max(best_ckpt, summary.json)
+    t_pq = tmp_path / "T_orig.parquet"
+    ids = ["im0", "im1"]
+    PredictionCache.from_records(
+        [{"image_id": "im0", "boxes": np.array([[10, 10, 40, 40]], np.float32),
+          "scores": np.array([0.9], np.float32), "labels": np.array([2], np.int64)}],
+        {"member": "ds_rfdetr_m"},
+        ids,
+    ).write(t_pq)
+    # Incomplete run -> always stale
+    assert not colab_utils.is_eval_cache_fresh(
+        runs_dir, models_dir, run_key, t_pq, expected_images=2, min_epochs=25
+    )[0]
+    # Bump summary.json newer than t_pq (simulating resumed run whose best_ckpt came from earlier session)
+    sum3 = r3_dir / "summary.json"
+    os.utime(best3, (now - 20, now - 20))
+    os.utime(t_pq, (now - 10, now - 10))
+    os.utime(sum3, (now, now))
+    assert not colab_utils.is_eval_cache_fresh(
+        runs_dir, models_dir, run_key, t_pq, expected_images=2, min_epochs=20
+    )[0]
+    os.utime(t_pq, (now + 5, now + 5))
+    assert colab_utils.is_eval_cache_fresh(
+        runs_dir, models_dir, run_key, t_pq, expected_images=2, min_epochs=20
+    )[0]
+
+    # Verify scripts/10_train.py exposes --out-dir
+    train_script = Path("scripts/10_train.py").read_text(encoding="utf-8")
+    assert '"--out-dir"' in train_script
+
+
+def test_resume_train_notebook_requirements():
+    nb_path = Path("notebooks/05_resume_train_colab.ipynb")
+    assert nb_path.exists()
+    raw = nb_path.read_text(encoding="utf-8")
+    assert "ghp_" not in raw
+    assert "git commit" not in raw
+    assert "git push" not in raw
+    assert "wget " not in raw
+    assert "colab_pins.txt" not in raw
+
+    data = json.loads(raw)
+    assert data["nbformat"] == 4
+    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
+    for req in (
+        "is_train_run_complete",
+        "is_eval_cache_fresh",
+        "find_latest_resume_ckpt",
+        "prune_old_periodic_ckpts",
+        "--out-dir",
+        "DOWNLOAD_ZIP_WHEN_DONE = True",
+        "FORCE_DOWNLOAD_PARTIAL_ZIP = False",
+        "yusei_results_final_",
+    ):
+        assert req in code_src, f"Missing {req} in 05_resume_train_colab.ipynb"
 
 
 def test_locked_v3_selections_integrity():
