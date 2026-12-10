@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "hardsel"
 version = "0.1.0"
 description = "Hard-image selection on BDD100K by committee disagreement / uncertainty of object detectors"
-requires-python = ">=3.10,<3.13"
+requires-python = ">=3.10,<3.15"
 # Minimal deps shared by every venv. Framework-specific deps live in envs/*.txt
 dependencies = [
     "numpy>=1.26",

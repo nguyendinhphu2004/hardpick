@@ -331,12 +331,17 @@ def test_all_in_one_notebook_requirements():
         "/content/.venvs",
         "yusei_results_bundle.zip",
         "--no-managed-python",
+        "--seed",
+        "--system-site-packages",
+        "UV_SYSTEM_PYTHON",
+        "only-if-needed",
         "run_cmd",
         "pandas",
         "tensorboard",
         "transformers",
     ):
         assert req in raw, f"Missing {req} in 00_all_in_one_colab.ipynb"
+    assert "colab_pins.txt" not in raw
 
     data = json.loads(raw)
     assert data["nbformat"] == 4
@@ -347,6 +352,7 @@ def test_all_in_one_notebook_requirements():
 
 def test_run_cmd_and_colab_paths_config():
     import subprocess
+    import tomllib
     import yaml
 
     sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
@@ -360,3 +366,7 @@ def test_run_cmd_and_colab_paths_config():
 
     paths_cfg = yaml.safe_load(Path("configs/paths.yaml").read_text(encoding="utf-8"))
     assert "labels" in paths_cfg["colab"]
+
+    pyproj = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+    req_py = pyproj["project"]["requires-python"]
+    assert "<3.15" in req_py and "<3.13" not in req_py
