@@ -8,7 +8,11 @@ Layout written by the stage
     labels/labels.parquet  image_id, label, x1, y1, x2, y2 (1280x720 frame, the frame the detectors work in), list
     labels/index.json      what was imported: source, lists, per-list counts, problems found, SHA-256 of the source file
 
-Run as a script (the stage does this):  python labels.py --workspace W --mode simulate|import|testset --path FILE --lists a,b
+Several methods can be compared in one project: every chosen list is labeled, plus ONE random control of the same size that all of them
+are compared with. Lists can be added later: a list whose model is already trained keeps the labels it was trained on (--keep), only the
+others are read from the new file, and the ground truth is then left as it is (the trained models were checked against it).
+
+Run as a script (the stage does this):  python labels.py --workspace W --mode simulate|import|testset --path FILE --lists a,b [--keep c,d]
 Progress lines: `@@progress done total message`; on a problem with the data: `error: ...` and exit code 2.
 """
 from __future__ import annotations
@@ -149,10 +153,20 @@ def control_list(name: str) -> str:
     return f"{CONTROL}_{name.rsplit('_', 1)[1]}"
 
 
-def package_ids(ws: Path, list_name: str, removed: set) -> dict[str, list[str]]:
-    """Image ids to label: the chosen list and the random control of the same size (ids in both appear once, in both groups)."""
+def package_lists(names) -> list[str]:
+    """The lists a package holds: the given lists in order, then their random control (once), unless it is given already."""
+    names = [names] if isinstance(names, str) else list(names)
+    if not names:
+        raise LabelError("No list was chosen.")
+    return list(dict.fromkeys([*names, *[control_list(n) for n in names if not n.startswith(CONTROL)]]))
+
+
+def package_ids(ws: Path, list_name, removed: set, with_control: bool = True) -> dict[str, list[str]]:
+    """Image ids to label, per list: the chosen list(s) and the random control of the same size (an id in several lists is in each group;
+    the package holds it once). `list_name` is one name or a list of names; `with_control=False` leaves the control out (it is labeled)."""
+    names = package_lists(list_name) if with_control else ([list_name] if isinstance(list_name, str) else list(dict.fromkeys(list_name)))
     out = {}
-    for nm in dict.fromkeys([list_name, control_list(list_name)]):
+    for nm in names:
         f = ws / "selections" / f"{nm}.txt"
         if not f.exists():
             raise LabelError(f"The list {nm} does not exist.")
@@ -160,10 +174,11 @@ def package_ids(ws: Path, list_name: str, removed: set) -> dict[str, list[str]]:
     return out
 
 
-def build_package(ws: Path, list_name: str, removed: set, prefill: pd.DataFrame | None = None, table: pd.DataFrame | None = None) -> dict:
+def build_package(ws: Path, list_name, removed: set, prefill: pd.DataFrame | None = None, table: pd.DataFrame | None = None,
+                  with_control: bool = True) -> dict:
     """COCO JSON for the labelers: the images, our id in `hardpick_id`, the 10 classes, and (optional) committee boxes to correct."""
     table = table if table is not None else pd.read_parquet(ws / "images.parquet").set_index("image_id")
-    groups = package_ids(ws, list_name, removed)
+    groups = package_ids(ws, list_name, removed, with_control)
     order = list(dict.fromkeys(i for g in groups.values() for i in g))
     n = {i: k + 1 for k, i in enumerate(order)}
     member = {i: [g for g, ids in groups.items() if i in ids] for i in order}
@@ -181,7 +196,10 @@ def build_package(ws: Path, list_name: str, removed: set, prefill: pd.DataFrame 
                 continue
             anns.append({"id": j, "image_id": n[r.image_id], "category_id": int(r.label), "bbox": [round(x1, 1), round(y1, 1), round(x2 - x1, 1), round(y2 - y1, 1)],
                          "area": round((x2 - x1) * (y2 - y1), 1), "iscrowd": 0, "attributes": {"prefilled_by_committee": True}})
-    return {"info": {"description": f"HardPick labeling package for {list_name} plus its random control {control_list(list_name)}",
+    names = list(groups)
+    ctrl = [n for n in names if n.startswith(CONTROL)]
+    what = ", ".join(n for n in names if n not in ctrl) or "the random control"
+    return {"info": {"description": f"HardPick labeling package for {what}" + (f" plus the random control {ctrl[0]}" if ctrl and what != "the random control" else ""),
                      "lists": {k: len(v) for k, v in groups.items()}},
             "images": images, "annotations": anns, "categories": [{"id": k, "name": c} for k, c in enumerate(CLASSES)]}
 
@@ -203,6 +221,23 @@ def build_test_package(ws: Path, table: pd.DataFrame | None = None) -> dict:
             "images": images, "annotations": [], "categories": [{"id": k, "name": c} for k, c in enumerate(CLASSES)]}
 
 
+def compare(arms: dict) -> dict:
+    """Every method against the random control of the same size: {"control": name, "vs_control": {method: difference}}.
+    With exactly one method, "difference" repeats its entry (the shape results written before several methods could be compared)."""
+    ctrl = next((n for n in arms if n.startswith(CONTROL)), None)
+    if ctrl is None:
+        return {}
+    c = arms[ctrl]
+    vs = {n: {"mAP": round(v["mAP"] - c["mAP"], 4), "AP50": round(v["AP50"] - c["AP50"], 4), "same_epochs": v["epochs"] == c["epochs"]}
+          for n, v in arms.items() if n != ctrl}
+    out = {"control": ctrl, "vs_control": vs}
+    if len(vs) == 1:
+        (m, d), = vs.items()
+        out["difference"] = {"first": m, "second": ctrl, **d}
+    return out
+
+
+
 # ---------------------------------------------------------------------------------------------- the stage
 def _progress(done: int, total: int, msg: str) -> None:
     HP.progress(done, total, f"{msg}")
@@ -214,7 +249,30 @@ def _atomic_parquet(df: pd.DataFrame, path: Path) -> None:
     os.replace(tmp, path)
 
 
-def import_labels(ws: Path, mode: str, path: Path, lists: list[str]) -> dict:
+def kept_labels(ws: Path, keep: list[str]) -> tuple[pd.DataFrame, dict]:
+    """The rows and index entries of lists whose labels stay as they are (their models were trained on them)."""
+    if not keep:
+        return pd.DataFrame(columns=["image_id", "label", "x1", "y1", "x2", "y2", "list"]), {}
+    try:
+        old = pd.read_parquet(ws / "labels" / "labels.parquet")
+        old_idx = json.loads((ws / "labels" / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise LabelError(f"The labels already in use cannot be read ({e}); remove the trained models and import again.")
+    missing = [k for k in keep if k not in (old_idx.get("lists") or {})]
+    if missing:
+        raise LabelError(f"The labels of {', '.join(missing)} are not in the project any more; remove the trained models and import again.")
+    entries = {}
+    for k in keep:
+        e = dict(old_idx["lists"][k])
+        e.setdefault("mode", old_idx.get("mode"))
+        e.setdefault("source_sha256", old_idx.get("source_sha256"))
+        e["kept"] = True
+        entries[k] = e
+    return old[old["list"].isin(keep)], entries
+
+
+def import_labels(ws: Path, mode: str, path: Path, lists: list[str], keep: list[str] | None = None) -> dict:
+    keep = [k for k in dict.fromkeys(keep or []) if k not in lists]
     table = pd.read_parquet(ws / "images.parquet").set_index("image_id")
     want: dict[str, list[str]] = {nm: (ws / "selections" / f"{nm}.txt").read_text(encoding="utf-8").split() for nm in lists}
     for nm, ids in want.items():
@@ -259,11 +317,14 @@ def import_labels(ws: Path, mode: str, path: Path, lists: list[str]) -> dict:
             if missing:
                 ex = ", ".join(str(table.at[i, "file"]) for i in missing[:MAX_EXAMPLES])
                 raise LabelError(f"The labelled file does not contain {len(missing)} of the {len(union)} images to label (for example {ex}).")
-        (ws / "gt").mkdir(exist_ok=True)
-        _atomic_parquet(gt_all, ws / "gt" / "gt.parquet")
-        (ws / "gt" / "images.json").write_text(json.dumps(sorted(have)), encoding="utf-8")
-        gt_written = {"images": len(have), "boxes": int(len(gt_all)), "not_matched_to_a_picture": len(unmatched),
-                      "skipped": {k: v for k, v in st.items() if v and k != "unknown_categories"}}
+        if keep and (ws / "gt" / "gt.parquet").exists():
+            gt_written = None  # models were checked against the ground truth already in place: adding a list must not change it
+        else:
+            (ws / "gt").mkdir(exist_ok=True)
+            _atomic_parquet(gt_all, ws / "gt" / "gt.parquet")
+            (ws / "gt" / "images.json").write_text(json.dumps(sorted(have)), encoding="utf-8")
+            gt_written = {"images": len(have), "boxes": int(len(gt_all)), "not_matched_to_a_picture": len(unmatched),
+                          "skipped": {k: v for k, v in st.items() if v and k != "unknown_categories"}}
         if mode == "testset":
             idx = {"mode": mode, "source": str(path), "source_sha256": src_sha, "gt": gt_written}
             (ws / "gt" / "index.json").write_text(json.dumps(idx, indent=1), encoding="utf-8")
@@ -272,18 +333,31 @@ def import_labels(ws: Path, mode: str, path: Path, lists: list[str]) -> dict:
         df = gt_all[gt_all["image_id"].isin(set(union))]
         problems.update({k: v for k, v in st.items() if v and k != "unknown_categories"})
     _progress(2, 3, "writing labels")
-    parts = []
+    old_rows, old_entries = kept_labels(ws, keep)
+    parts = [old_rows] if len(old_rows) else []
     for nm, ids in want.items():
         sub = df[df["image_id"].isin(set(ids))].assign(list=nm)
         parts.append(sub)
     lab = pd.concat(parts, ignore_index=True)
     lab["list"] = lab["list"].astype("string")
-    per_list = {nm: {"images": len(ids), "boxes": int((lab["list"] == nm).sum()),
-                     "per_class": {CLASSES[k]: int(v) for k, v in lab[lab["list"] == nm]["label"].value_counts().sort_index().items()},
-                     "without_boxes": int(len(ids) - lab[lab["list"] == nm]["image_id"].nunique())} for nm, ids in want.items()}
+    lab["label"] = lab["label"].astype("int8")
+    per_new = {nm: {"images": len(ids), "boxes": int((lab["list"] == nm).sum()),
+                    "per_class": {CLASSES[k]: int(v) for k, v in lab[lab["list"] == nm]["label"].value_counts().sort_index().items()},
+                    "without_boxes": int(len(ids) - lab[lab["list"] == nm]["image_id"].nunique()), "mode": mode, "source_sha256": src_sha}
+               for nm, ids in want.items()}
+    # the methods first, then the random control: the order the models are trained and shown in
+    names = [*keep, *want]
+    try:  # in the order of the lists' manifest, the order the stage gives the models in, so pages list them the same way everywhere
+        rank = {n: k for k, n in enumerate(json.loads((ws / "selections" / "manifest.json").read_text(encoding="utf-8"))["lists"])}
+    except (OSError, ValueError, KeyError):
+        rank = {}
+    names.sort(key=lambda n: rank.get(n, len(rank)))
+    order = [n for n in names if not n.startswith(CONTROL)] + [n for n in names if n.startswith(CONTROL)]
+    per_list = {nm: (old_entries.get(nm) or per_new[nm]) for nm in order}
     _atomic_parquet(lab, out / "labels.parquet")
-    idx = {"mode": mode, "source": str(path), "source_sha256": src_sha, "lists": per_list, "problems": problems, "images": len(union),
-           "boxes": int(len(df)), "unmatched_files_in_source": len(unmatched), **({"gt": gt_written} if gt_written else {})}
+    all_ids = {i for nm in keep for i in (ws / "selections" / f"{nm}.txt").read_text(encoding="utf-8").split()} | set(union)
+    idx = {"mode": mode, "source": str(path), "source_sha256": src_sha, "lists": per_list, "problems": problems, "images": len(all_ids),
+           "boxes": int(len(lab.drop_duplicates(["image_id", "label", "x1", "y1", "x2", "y2"]))), "imported": list(want), "kept": keep, "unmatched_files_in_source": len(unmatched), **({"gt": gt_written} if gt_written else {})}
     (out / "index.json").write_text(json.dumps(idx, indent=1), encoding="utf-8")
     _progress(3, 3, "done")
     return idx
@@ -295,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mode", required=True, choices=["simulate", "import", "testset"])
     ap.add_argument("--path", required=True)
     ap.add_argument("--lists", default="")
+    ap.add_argument("--keep", default="", help="lists whose labels stay as they are (their models are trained)")
     ap.add_argument("--job", default="")
     a = ap.parse_args(argv)
     ws = Path(a.workspace)
@@ -302,7 +377,7 @@ def main(argv: list[str] | None = None) -> int:
         lists = [x for x in a.lists.split(",") if x]
         if a.mode != "testset" and not lists:
             raise LabelError("No list was chosen.")
-        idx = import_labels(ws, a.mode, Path(a.path), lists)
+        idx = import_labels(ws, a.mode, Path(a.path), lists, [x for x in a.keep.split(",") if x])
     except LabelError as e:
         HP.error("bad_input", f"{e}")
         return 2

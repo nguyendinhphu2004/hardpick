@@ -90,9 +90,9 @@ against SHA-256 hashes. `hardpick doctor` shows what is installed.
 | 3. Score | Matches boxes across the three models and scores how much they disagree, per object and per image | CPU |
 | 4. Embeddings | DINOv2 describes every image and object, so the lists can cover different scenes and object types | GPU |
 | 5. Select | Builds the lists: several selection methods, plus random lists of the same size as controls. Lists are locked with a hash before any training | CPU |
-| 6. Labels | You label the chosen list and the test images in your own tool and upload COCO JSON | you |
-| 7. Train | Trains RF-DETR-M on the chosen list and on its random control, with the same settings | GPU |
-| 8. Evaluate | Scores both models on the test images (mAP, AP50, AP75, per class) | GPU |
+| 6. Labels | You tick one or more methods, label their lists, one random list and the test images in your own tool, and upload COCO JSON. A method can be added later | you |
+| 7. Train | Trains RF-DETR-M on each chosen list and on the random list, one after another, with the same settings. Models already trained are kept | GPU |
+| 8. Evaluate | Scores every model on the test images (mAP, AP50, AP75, per class) and compares each method with the random one | GPU |
 
 The selection never looks at labels. Each step writes a manifest with hashes of its inputs and outputs, the code version and
 the device, and a step can be resumed after a crash.

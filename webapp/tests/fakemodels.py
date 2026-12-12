@@ -29,6 +29,8 @@ def fake_eval(ws: Path, arms: list[str]) -> None:
     for k, arm in enumerate(arms):
         st = json.loads((ws / "models" / arm / "state.json").read_text())
         out["arms"][arm] = {"mAP": 0.1 + 0.05 * k, "AP50": 0.2, "AP75": 0.1, "epochs": st["epochs_done"], "n_train": 5, "per_class": {"car": 0.3}}
-    out["difference"] = {"first": arms[0], "second": arms[1], "mAP": -0.05, "AP50": 0.0, "same_epochs": out["arms"][arms[0]]["epochs"] == out["arms"][arms[1]]["epochs"]}
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from hardsel.tasks.labels import compare  # the real script's comparison
+    out.update(compare(out["arms"]))
     (ws / "evaluation").mkdir(exist_ok=True)
     (ws / "evaluation" / "results.json").write_text(json.dumps(out), encoding="utf-8")

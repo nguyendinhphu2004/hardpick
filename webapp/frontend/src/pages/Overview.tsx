@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '../nav'
-import { ArrowRight, Boxes, CircleAlert, CircleCheck, Cpu, Images, Info, Layers, LoaderCircle, Play, ShieldCheck, Target, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Boxes, CircleAlert, CircleCheck, Cpu, Images, Info, Layers, LoaderCircle, Play, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { useApi, fmt } from '../api'
 import { Bars, Card, Loading, PageHead, Tile } from '../components/ui'
 import type { Tone } from '../components/ui'
@@ -12,11 +12,11 @@ type Arm = { name: string; list: string; map: number; ap50: number; epochs: numb
 type Next = { key: string; title: string; text: string; action: string; link: string }
 type Data = {
   kind?: 'project'; budget?: number | null
-  project: { pool_total: number; available: number; test_set: number; val_set: number; models: number; gpu_hours: number; lists: number; best: { name: string; map: number } }
+  project: { pool_total: number; available: number; test_set: number; val_set: number; models: number; models_total?: number; gpu_hours: number; lists: number; best: { name: string; map: number } }
   experiments: Exp[]
   alerts: { level: 'warn' | 'info'; text: string; link: string; link_text: string }[]
   hist: Hist | null
-  next?: Next; result?: { chosen: Arm; control: Arm; delta: number; n_test: number; n_boxes: number } | null; epochs?: number; scored?: boolean; labelled?: boolean
+  next?: Next; result?: { methods: (Arm & { delta: number; fair: boolean })[]; control: Arm; n_test: number; n_boxes: number } | null; epochs?: number; scored?: boolean; labelled?: boolean
 }
 
 export default function Overview() {
@@ -147,7 +147,7 @@ function ProjectView({ data, name, pl }: { data: Data; name: string; pl: ReturnT
         <Stat tone="green" icon={<Images size={18} />} label="Images" value={<>{fmt(total)} <span>in the folder</span></>} sub={`${fmt(p.pool_total)} pool · ${fmt(p.val_set)} validation · ${fmt(p.test_set)} test`} />
         <Stat tone="blue" icon={<Layers size={18} />} label="Selection" value={p.lists ? <>{fmt(data.budget ?? 0)} <span>images per list</span></> : <span>not yet</span>}
           sub={p.lists ? `${p.lists} locked lists` : data.scored ? 'pool scored, lists not built' : 'needs the committee scores'} />
-        <Stat tone="orange" icon={<Boxes size={18} />} label="Models trained" value={p.models ? <>{p.models} <span>of 2</span></> : <span>none yet</span>}
+        <Stat tone="orange" icon={<Boxes size={18} />} label="Models trained" value={p.models ? <>{p.models} <span>of {p.models_total ?? 2}</span></> : <span>none yet</span>}
           sub={p.models ? `${data.epochs} epoch${data.epochs === 1 ? '' : 's'} each · RF-DETR-M` : data.labelled ? 'labels imported, ready to train' : 'needs labels for a list'} />
         <Stat tone="pink" icon={<Cpu size={18} />} label="GPU time used" value={p.gpu_hours > 0 ? gpuText(p.gpu_hours) : <span>none yet</span>} sub="committee, embeddings and training" />
       </section>
@@ -156,21 +156,24 @@ function ProjectView({ data, name, pl }: { data: Data; name: string; pl: ReturnT
         <Card style={{ flex: '1 1 440px' }} title="Result on the test images" action={res ? <Link to="/evaluate" className="small">Details</Link> : undefined}>
           {!res ? (
             <p className="note" style={{ margin: 0 }}>
-              Not measured yet. The result compares the model trained on your chosen list with the one trained on a random list of the same size, on the {fmt(p.test_set)} locked test images.
+              Not measured yet. The result compares the model trained on each method's list with the one trained on a random list of the same size, on the {fmt(p.test_set)} locked test images.
               {' '}{nx.key !== 'done' && nx.key !== 'running' && nx.key !== 'failed' ? `Still to do: ${nx.title.charAt(0).toLowerCase()}${nx.title.slice(1)}.` : ''}
             </p>
           ) : <>
             <table className="table">
-              <thead><tr><th>Model trained on</th><th className="r">mAP</th><th className="r">AP50</th><th className="r">Epochs</th></tr></thead>
+              <thead><tr><th>Model trained on</th><th className="r">mAP</th><th className="r">vs random</th><th className="r">Epochs</th></tr></thead>
               <tbody>
-                {[res.chosen, res.control].map((a, i) => (
-                  <tr key={a.list}><td><strong>{a.name}</strong> <span className="tag">{i ? 'control' : 'chosen'}</span><div className="small muted"><code>{a.list}</code></div></td>
-                    <td className="r" style={{ fontWeight: 600 }}>{fmt(a.map, 2)}</td><td className="r">{fmt(a.ap50, 2)}</td><td className="r">{a.epochs ?? '—'}</td></tr>
-                ))}
+                {[...res.methods, res.control].map((a, i) => {
+                  const m = i < res.methods.length ? res.methods[i] : null
+                  return (
+                    <tr key={a.list}><td><strong>{a.name}</strong> {m ? (res.methods.length > 1 && i === 0 ? <span className="tag">highest</span> : null) : <span className="tag">control</span>}<div className="small muted"><code>{a.list}</code></div></td>
+                      <td className="r" style={{ fontWeight: 600 }}>{fmt(a.map, 2)}</td>
+                      <td className="r">{m ? <>{m.delta >= 0 ? '+' : '−'}{fmt(Math.abs(m.delta), 2)}{m.fair ? '' : ' *'}</> : '—'}</td><td className="r">{a.epochs ?? '—'}</td></tr>
+                  )
+                })}
               </tbody>
             </table>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', marginTop: 10 }}><Target size={15} style={{ alignSelf: 'center' }} />
-              <span>Chosen minus random: <strong>{res.delta >= 0 ? '+' : '−'}{fmt(Math.abs(res.delta), 2)} mAP</strong></span></div>
+            {res.methods.some((m) => !m.fair) && <div className="small muted" style={{ marginTop: 6 }}>* trained for a different number of epochs than the random model: not a fair comparison.</div>}
             <div className="note" style={{ marginTop: 8 }}>One training run per list on {fmt(res.n_test)} test images ({fmt(res.n_boxes)} boxes): a gap of a few points can come from training luck alone, so this does not show that choosing helped or hurt.</div>
           </>}
         </Card>
