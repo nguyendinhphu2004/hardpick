@@ -38,6 +38,16 @@ const devName = (d: string) => (d.startsWith('cuda') ? 'NVIDIA GPU' : d === 'mps
 
 // ---------------------------------------------------------------------------------------------- layout pieces
 /** One settings block: what it is on the left, its fields in a card on the right. */
+/** A switch with its name and an optional hint beside it; the whole row toggles it. */
+function SwitchRow({ checked, onChange, title, hint }: { checked: boolean; onChange: () => void; title: string; hint?: string }) {
+  return (
+    <label className="switch-row" style={{ alignItems: 'center', cursor: 'pointer' }}>
+      <Switch checked={checked} onChange={onChange} label={title} />
+      <span><strong style={{ fontWeight: 500 }}>{title}</strong>{hint && <span className="small muted" style={{ display: 'block', marginTop: 2 }}>{hint}</span>}</span>
+    </label>
+  )
+}
+
 function Section({ icon, title, desc, children }: { icon: ReactNode; title: string; desc: ReactNode; children: ReactNode }) {
   return (
     <section className="set-row">
@@ -138,8 +148,8 @@ function ProjectTab({ p }: { p: Project }) {
       </Section>
 
       <Section icon={<Star size={15} />} title="Organisation" desc="How the project appears in the project list.">
-        <Switch checked={p.favourite} onChange={() => flag('favourite')} label="Favourite: shown first" />
-        <Switch checked={p.archived} onChange={() => flag('archived')} label="Archived: read only, hidden from the main list" />
+        <SwitchRow checked={p.favourite} onChange={() => flag('favourite')} title="Favourite" hint="Shown first in the project list." />
+        <SwitchRow checked={p.archived} onChange={() => flag('archived')} title="Archived" hint="Read only, and hidden from the main list." />
       </Section>
     </>
   )
@@ -172,8 +182,8 @@ function ComputerTab({ m, set }: { m: Machine; set: (d: Machine) => void }) {
         <Field label="Training" icon={dec.train_allowed ? <CircleCheck size={15} color="var(--green)" /> : <CircleAlert size={15} color="var(--warn-icon)" />}
           value={dec.train_allowed ? 'Allowed on this computer' : dec.train_why} />
         {dec.device === 'cpu' && (
-          <Switch checked={st.allow_cpu_training} onChange={() => save({ allow_cpu_training: !st.allow_cpu_training })}
-            label="Allow training on the processor (very slow: hours, even for a small list)" />
+          <SwitchRow checked={st.allow_cpu_training} onChange={() => save({ allow_cpu_training: !st.allow_cpu_training })}
+            title="Allow training on the processor" hint="Very slow: hours, even for a small list." />
         )}
         {[...dec.reasons, ...dec.warnings].map((r) => <span key={r} className="set-hint">• {r}</span>)}
       </Section>
