@@ -1,0 +1,54 @@
+2026-12-11 02:54:22 | INFO    | hardsel.predict | run 20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000 started on b2f2b3c2f11d (colab)
+2026-12-11 02:54:22 | INFO    | hardsel.predict | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000
+2026-12-11 02:54:22 | INFO    | hardsel.predict | checkpoint: /content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0/checkpoint_best_ema.pth
+2026-12-11 02:54:24 | WARNING | py.warnings | /usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+
+2026-12-11 02:54:25 | WARNING | py.warnings | /usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+
+2026-12-11 02:54:32 | INFO    | hardsel.predict | predicted 192/7943 images (38.6 img/s, ETA 3.3 min)
+2026-12-11 02:54:36 | INFO    | hardsel.predict | predicted 384/7943 images (43.9 img/s, ETA 2.9 min)
+2026-12-11 02:54:39 | INFO    | hardsel.predict | predicted 576/7943 images (49.6 img/s, ETA 2.5 min)
+2026-12-11 02:54:42 | INFO    | hardsel.predict | predicted 768/7943 images (52.9 img/s, ETA 2.3 min)
+2026-12-11 02:54:45 | INFO    | hardsel.predict | predicted 960/7943 images (55.2 img/s, ETA 2.1 min)
+2026-12-11 02:54:48 | INFO    | hardsel.predict | predicted 1152/7943 images (55.5 img/s, ETA 2.0 min)
+2026-12-11 02:54:51 | INFO    | hardsel.predict | predicted 1344/7943 images (55.3 img/s, ETA 2.0 min)
+2026-12-11 02:54:54 | INFO    | hardsel.predict | predicted 1536/7943 images (56.4 img/s, ETA 1.9 min)
+2026-12-11 02:54:57 | INFO    | hardsel.predict | predicted 1728/7943 images (57.2 img/s, ETA 1.8 min)
+2026-12-11 02:55:00 | INFO    | hardsel.predict | predicted 1920/7943 images (57.8 img/s, ETA 1.7 min)
+2026-12-11 02:55:04 | INFO    | hardsel.predict | predicted 2112/7943 images (57.1 img/s, ETA 1.7 min)
+2026-12-11 02:55:08 | INFO    | hardsel.predict | predicted 2304/7943 images (57.0 img/s, ETA 1.6 min)
+2026-12-11 02:55:11 | INFO    | hardsel.predict | predicted 2496/7943 images (57.4 img/s, ETA 1.6 min)
+2026-12-11 02:55:14 | INFO    | hardsel.predict | predicted 2688/7943 images (57.7 img/s, ETA 1.5 min)
+2026-12-11 02:55:17 | INFO    | hardsel.predict | predicted 2880/7943 images (57.6 img/s, ETA 1.5 min)
+2026-12-11 02:55:21 | INFO    | hardsel.predict | predicted 3072/7943 images (56.9 img/s, ETA 1.4 min)
+2026-12-11 02:55:24 | INFO    | hardsel.predict | predicted 3264/7943 images (57.3 img/s, ETA 1.4 min)
+2026-12-11 02:55:27 | INFO    | hardsel.predict | predicted 3456/7943 images (57.6 img/s, ETA 1.3 min)
+2026-12-11 02:55:30 | INFO    | hardsel.predict | predicted 3648/7943 images (57.8 img/s, ETA 1.2 min)
+2026-12-11 02:55:34 | INFO    | hardsel.predict | predicted 3840/7943 images (57.5 img/s, ETA 1.2 min)
+2026-12-11 02:55:37 | INFO    | hardsel.predict | predicted 4032/7943 images (57.4 img/s, ETA 1.1 min)
+2026-12-11 02:55:40 | INFO    | hardsel.predict | predicted 4224/7943 images (57.6 img/s, ETA 1.1 min)
+2026-12-11 02:55:44 | INFO    | hardsel.predict | predicted 4416/7943 images (57.8 img/s, ETA 1.0 min)
+2026-12-11 02:55:47 | INFO    | hardsel.predict | predicted 4608/7943 images (57.9 img/s, ETA 1.0 min)
+2026-12-11 02:55:50 | INFO    | hardsel.predict | predicted 4800/7943 images (57.6 img/s, ETA 0.9 min)
+2026-12-11 02:55:54 | INFO    | hardsel.predict | predicted 4992/7943 images (57.7 img/s, ETA 0.9 min)
+2026-12-11 02:55:57 | INFO    | hardsel.predict | predicted 5184/7943 images (57.9 img/s, ETA 0.8 min)
+2026-12-11 02:56:00 | INFO    | hardsel.predict | predicted 5376/7943 images (58.1 img/s, ETA 0.7 min)
+2026-12-11 02:56:03 | INFO    | hardsel.predict | predicted 5568/7943 images (58.0 img/s, ETA 0.7 min)
+2026-12-11 02:56:07 | INFO    | hardsel.predict | predicted 5760/7943 images (57.8 img/s, ETA 0.6 min)
+2026-12-11 02:56:10 | INFO    | hardsel.predict | predicted 5952/7943 images (58.0 img/s, ETA 0.6 min)
+2026-12-11 02:56:13 | INFO    | hardsel.predict | predicted 6144/7943 images (58.1 img/s, ETA 0.5 min)
+2026-12-11 02:56:16 | INFO    | hardsel.predict | predicted 6336/7943 images (58.2 img/s, ETA 0.5 min)
+2026-12-11 02:56:20 | INFO    | hardsel.predict | predicted 6528/7943 images (58.1 img/s, ETA 0.4 min)
+2026-12-11 02:56:23 | INFO    | hardsel.predict | predicted 6720/7943 images (58.0 img/s, ETA 0.4 min)
+2026-12-11 02:56:26 | INFO    | hardsel.predict | predicted 6912/7943 images (58.1 img/s, ETA 0.3 min)
+2026-12-11 02:56:29 | INFO    | hardsel.predict | predicted 7104/7943 images (58.2 img/s, ETA 0.2 min)
+2026-12-11 02:56:32 | INFO    | hardsel.predict | predicted 7296/7943 images (58.2 img/s, ETA 0.2 min)
+2026-12-11 02:56:36 | INFO    | hardsel.predict | predicted 7488/7943 images (58.0 img/s, ETA 0.1 min)
+2026-12-11 02:56:39 | INFO    | hardsel.predict | predicted 7680/7943 images (58.1 img/s, ETA 0.1 min)
+2026-12-11 02:56:42 | INFO    | hardsel.predict | predicted 7872/7943 images (58.2 img/s, ETA 0.0 min)
+2026-12-11 02:56:53 | INFO    | hardsel.predict | cache written: /content/drive/MyDrive/ai20k_hardsel/outputs/cache/ds_rfdetr_m/T_orig_colab-s0-cb-strat-qbc-div_10000.parquet (987060 dets, 7943 images)
+2026-12-11 02:56:53 | INFO    | hardsel.predict | metrics[predict]: {"n_images": 7943, "wall_s": 136.3, "img_per_s": 58.26, "model_ms_per_img": 17.0, "peak_vram_gb": 0.84, "n_dets": 987060, "dets_per_img": 124.3, "cache": "/content/drive/MyDrive/ai20k_hardsel/outputs/cache/ds_rfdetr_m/T_orig_colab-s0-cb-strat-qbc-div_10000.parquet"}
+2026-12-11 02:59:45 | INFO    | hardsel.predict | metrics[coco_eval]: {"mAP": 0.2860337370785028, "AP50": 0.5142210684220416, "AP75": 0.26521712266754205, "AP_small": 0.09710244958655288, "AP_medium": 0.3330416046780969, "AP_large": 0.5684000868039879, "AR100": 0.3722717566421316, "AP_cls0": 0.29721580808646925, "AP_cls1": 0.24583751645514879, "AP_cls2": 0.44833575666635583, "AP_cls3": 0.3994421140545491, "AP_cls4": 0.4139775033497777, "AP_cls5": 7.402609419820486e-05, "AP_cls6": 0.23814900572008268, "AP_cls7": 0.24726428572319167, "AP_cls8": 0.22691725668644364, "AP_cls9": 0.3431240979488113}
+2026-12-11 02:59:45 | INFO    | hardsel.predict | run 20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000 finished: ok in 326.0s

@@ -1,0 +1,8 @@
+{
+  "run_id": "20261211-011947_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0",
+  "status": "ok",
+  "main_metric": "mAP=0.2882 AP50=0.5084 train=93.0min",
+  "started": "2026-12-11T01:19:47",
+  "ended": "2026-12-11T02:54:12",
+  "duration_s": 5665.2
+}

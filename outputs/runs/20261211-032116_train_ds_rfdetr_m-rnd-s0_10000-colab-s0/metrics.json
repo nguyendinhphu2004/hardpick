@@ -1,0 +1,7 @@
+{
+  "session_pause": {
+    "completed_epochs": 5,
+    "total_epochs": 20,
+    "out_dir": "/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0"
+  }
+}

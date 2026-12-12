@@ -1,0 +1,8 @@
+{
+  "run_id": "20261210-134153_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0",
+  "status": "paused",
+  "main_metric": "paused 7/20ep (resume ready)",
+  "started": "2026-12-10T13:41:53",
+  "ended": "2026-12-10T15:19:54",
+  "duration_s": 5880.2
+}

@@ -205,6 +205,212 @@ def test_fast_paired_bootstrap_matches_direct_cocoeval(tmp_path):
     assert boot["cand"]["ci_gt_0"] is True
 
 
+def test_fast_numpy_bootstrap_bit_exact_and_parallel(tmp_path):
+    import copy
+
+    spec = importlib.util.spec_from_file_location("compare_eval", Path("scripts/40_compare_eval.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    n_imgs = 20
+    ids = [f"im_{i:02d}" for i in range(n_imgs)]
+    anns = []
+    ann_id = 1
+    rng = np.random.default_rng(123)
+
+    # Edge cases:
+    # - class 5: completely absent (0 GT, 0 DT)
+    # - class 4: GTs present on images 0..3, 0 detections
+    # - images 18..19: completely empty (0 GT, 0 DT)
+    # - class 3: iscrowd=1 ignored GT overlapped partially by candidate detections
+    # - class 2: intra-image score tie (0.75 shared by TP & FP in image 2) + cross-image tie (0.80) + 105 dets (> maxDet=100) in image 0
+    for i in range(18):
+        anns.append({
+            "id": ann_id, "image_id": i + 1, "category_id": 2,
+            "bbox": [100.0, 100.0, 80.0, 80.0], "area": 6400.0, "iscrowd": 0,
+        })
+        ann_id += 1
+        if i % 2 == 0:
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 0,
+                "bbox": [220.0, 120.0, 60.0, 60.0], "area": 3600.0, "iscrowd": 0,
+            })
+            ann_id += 1
+        if i % 3 == 0:
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 1,
+                "bbox": [340.0, 200.0, 40.0, 50.0], "area": 2000.0, "iscrowd": 0,
+            })
+            ann_id += 1
+        if i < 4:
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 4,
+                "bbox": [50.0, 300.0, 40.0, 40.0], "area": 1600.0, "iscrowd": 0,
+            })
+            ann_id += 1
+        if i in (1, 5, 9):
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 3,
+                "bbox": [450.0, 400.0, 100.0, 100.0], "area": 10000.0, "iscrowd": 1,
+            })
+            ann_id += 1
+        if i in (2, 7, 14):
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 6,
+                "bbox": [600.0, 250.0, 50.0, 50.0], "area": 2500.0, "iscrowd": 0,
+            })
+            ann_id += 1
+        if i in (4, 11):
+            anns.append({
+                "id": ann_id, "image_id": i + 1, "category_id": 9,
+                "bbox": [700.0, 150.0, 30.0, 30.0], "area": 900.0, "iscrowd": 0,
+            })
+            ann_id += 1
+
+    coco = {
+        "images": [
+            {"id": i + 1, "bdd_name": ids[i], "file_name": f"val/{ids[i]}.jpg", "width": 1280, "height": 720}
+            for i in range(n_imgs)
+        ],
+        "categories": [{"id": c, "name": f"c{c}"} for c in range(10)],
+        "annotations": anns,
+    }
+    coco_p = tmp_path / "T_edge.json"
+    coco_p.write_text(json.dumps(coco), encoding="utf-8")
+
+    def _make_cache(cand: bool) -> PredictionCache:
+        recs = []
+        for i in range(n_imgs):
+            if i >= 18:
+                recs.append({
+                    "image_id": ids[i],
+                    "boxes": np.zeros((0, 4), np.float32),
+                    "scores": np.zeros(0, np.float32),
+                    "labels": np.zeros(0, np.int64),
+                })
+                continue
+            boxes, scores, labels = [], [], []
+            if i == 0:
+                # 105 detections for class 2 to exercise maxDet=100 truncation
+                boxes.append([100.0, 100.0, 180.0, 180.0])
+                scores.append(0.92 if cand else 0.70)
+                labels.append(2)
+                for k in range(104):
+                    boxes.append([800.0 + (k % 10), 500.0 + (k // 10), 820.0 + (k % 10), 520.0 + (k // 10)])
+                    scores.append(0.50 - k * 0.002)
+                    labels.append(2)
+            elif i == 2:
+                # Intra-image exact score tie: FP and TP both with score 0.75 on class 2
+                boxes.extend([[10.0, 10.0, 60.0, 60.0], [100.0, 100.0, 180.0, 180.0]])
+                scores.extend([0.75, 0.75])
+                labels.extend([2, 2])
+            else:
+                # Cross-image tie (0.80) + varied IoU matches
+                shift = 0.0 if cand else (12.0 if i % 3 == 0 else 4.0)
+                boxes.append([100.0 + shift, 100.0 + shift, 180.0 + shift, 180.0 + shift])
+                scores.append(0.80 if i % 2 == 0 else float(0.60 + 0.02 * i))
+                labels.append(2)
+                if i % 2 == 0:
+                    boxes.append([10.0, 10.0, 50.0, 50.0])  # FP
+                    scores.append(0.80)
+                    labels.append(2)
+
+            if i % 2 == 0 and (cand or i < 10):
+                boxes.append([220.0, 120.0, 280.0, 180.0])
+                scores.append(0.85 if cand else 0.55)
+                labels.append(0)
+            if i % 3 == 0 and cand:
+                boxes.append([342.0, 202.0, 380.0, 248.0])
+                scores.append(0.77)
+                labels.append(1)
+            if i in (1, 5, 9):
+                # Partial overlap with iscrowd=1 GT -> ignored at low IoU, FP at high IoU
+                boxes.append([450.0, 400.0, 520.0, 470.0])
+                scores.append(0.66)
+                labels.append(3)
+            if cand and i in (2, 7, 14):
+                boxes.append([600.0, 250.0, 650.0, 300.0])
+                scores.append(0.88)
+                labels.append(6)
+
+            recs.append({
+                "image_id": ids[i],
+                "boxes": np.asarray(boxes, np.float32),
+                "scores": np.asarray(scores, np.float32),
+                "labels": np.asarray(labels, np.int64),
+            })
+        return PredictionCache.from_records(recs, {"cand": cand}, ids)
+
+    c_base = _make_cache(False)
+    c_cand = _make_cache(True)
+
+    def _ref_cocoeval_map(ev, orig_eval_imgs, orig_pe, sorted_boot_idx: np.ndarray) -> float:
+        k0_cnt = len(orig_pe.catIds)
+        a0_cnt = len(orig_pe.areaRng)
+        i0_cnt = len(orig_pe.imgIds)
+        n_b = len(sorted_boot_idx)
+        new_eval_imgs = [None] * (k0_cnt * n_b)
+        for k0 in range(k0_cnt):
+            src_base = (k0 * a0_cnt) * i0_cnt
+            dst_base = k0 * n_b
+            for pos, idx in enumerate(sorted_boot_idx):
+                new_eval_imgs[dst_base + pos] = orig_eval_imgs[src_base + int(idx)]
+        ev_copy = copy.copy(ev)
+        ev_copy.evalImgs = new_eval_imgs
+        ev_copy.params = copy.deepcopy(orig_pe)
+        ev_copy._paramsEval = copy.deepcopy(orig_pe)
+        fake_ids = list(range(n_b))
+        ev_copy.params.imgIds = fake_ids
+        ev_copy._paramsEval.imgIds = fake_ids
+        ev_copy.params.areaRng = [orig_pe.areaRng[0]]
+        ev_copy._paramsEval.areaRng = [orig_pe.areaRng[0]]
+        ev_copy.params.areaRngLbl = [orig_pe.areaRngLbl[0]]
+        ev_copy._paramsEval.areaRngLbl = [orig_pe.areaRngLbl[0]]
+        ev_copy.params.maxDets = [orig_pe.maxDets[-1]]
+        ev_copy._paramsEval.maxDets = [orig_pe.maxDets[-1]]
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            ev_copy.accumulate()
+        p = ev_copy.eval["precision"][:, :, :, 0, -1]
+        valid = p > -1
+        return float(p[valid].mean()) if valid.any() else 0.0
+
+    for cache in (c_base, c_cand):
+        ev = mod._build_coco_eval(coco_p, cache, ids)
+        orig_imgs = list(ev.evalImgs)
+        orig_pe = copy.deepcopy(ev._paramsEval)
+        fast_data = mod._extract_fast_eval_data(orig_imgs, orig_pe)
+
+        # Unresampled full index
+        full_idx = np.arange(n_imgs)
+        w_full = np.bincount(full_idx, minlength=n_imgs).astype(np.int32)
+        assert mod._fast_map_from_weights(fast_data, w_full) == pytest.approx(
+            _ref_cocoeval_map(ev, orig_imgs, orig_pe, full_idx), abs=1e-12
+        )
+
+        # All-empty images only
+        empty_idx = np.array([18, 19, 18, 19])
+        w_empty = np.bincount(empty_idx, minlength=n_imgs).astype(np.int32)
+        assert mod._fast_map_from_weights(fast_data, w_empty) == 0.0
+        assert _ref_cocoeval_map(ev, orig_imgs, orig_pe, empty_idx) == 0.0
+
+        # Explicit draw forcing weights[2] >= 3 (intra-image score tie expansion) + 12 random draws
+        tie_draw = np.array([2, 2, 2, 0, 1, 5, 7, 14, 18, 19, 0, 2, 4, 9, 11, 3, 6, 8, 10, 12])
+        draws = [tie_draw] + [rng.integers(0, n_imgs, size=n_imgs) for _ in range(12)]
+        for draw in draws:
+            s_draw = np.sort(draw)
+            w = np.bincount(s_draw, minlength=n_imgs).astype(np.int32)
+            got = mod._fast_map_from_weights(fast_data, w)
+            exp = _ref_cocoeval_map(ev, orig_imgs, orig_pe, s_draw)
+            assert got == pytest.approx(exp, abs=1e-12)
+
+    r1 = mod.paired_bootstrap_coco_map(coco_p, c_base, {"cand": c_cand}, ids, n_boot=40, seed=7, workers=1)
+    r2 = mod.paired_bootstrap_coco_map(coco_p, c_base, {"cand": c_cand}, ids, n_boot=40, seed=7, workers=2)
+    assert r1 == r2
+    assert r1["cand"]["ci_gt_0"] is True
+    assert '"--workers"' in Path("scripts/40_compare_eval.py").read_text(encoding="utf-8")
+
+
 def test_colab_utils_and_notebooks_clean(tmp_path):
     sys.path.insert(0, str(Path("scripts/cloud/colab").resolve()))
     import colab_utils
@@ -226,9 +432,9 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
     assert not (dest / "train" / "b.jpg").exists()
     assert (dest / "val" / "c.jpg").read_bytes() == b"imgC"
 
-    # Validate all 6 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
+    # Validate all 7 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
     nbs = sorted(Path("notebooks").glob("*.ipynb"))
-    assert len(nbs) == 6
+    assert len(nbs) == 7
     for nb_path in nbs:
         raw = nb_path.read_text(encoding="utf-8")
         assert "ghp_" not in raw, f"Token leaked in {nb_path}"
@@ -831,6 +1037,33 @@ def test_resume_train_notebook_requirements():
         "yusei_results_final_",
     ):
         assert req in code_src, f"Missing {req} in 05_resume_train_colab.ipynb"
+
+
+def test_validate_100pct_notebook_requirements():
+    nb_path = Path("notebooks/06_validate_100pct_colab.ipynb")
+    assert nb_path.exists()
+    raw = nb_path.read_text(encoding="utf-8")
+    assert "ghp_" not in raw
+    assert "git commit" not in raw
+    assert "git push" not in raw
+    assert "wget " not in raw
+    assert "nguyendinhphu2004" not in raw
+
+    data = json.loads(raw)
+    assert data["nbformat"] == 4
+    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
+    for req in (
+        "TASK_MODE",
+        "1_train_rnd_s0_and_bootstrap",
+        "2_train_ours_seed1_and_bootstrap",
+        "3_bootstrap_only",
+        "40_compare_eval.py",
+        "MAX_EPOCHS_THIS_SESSION = 5",
+        "--max-session-epochs",
+        "ok_codes=(0, 42)",
+        "yusei_results_100pct_bootstrap.zip",
+    ):
+        assert req in code_src, f"Missing {req} in 06_validate_100pct_colab.ipynb"
 
 
 def test_session_epoch_tracker_and_run_context_paused(tmp_path):

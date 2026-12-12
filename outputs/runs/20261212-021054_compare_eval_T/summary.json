@@ -1,0 +1,8 @@
+{
+  "run_id": "20261212-021054_compare_eval_T",
+  "status": "ok",
+  "main_metric": "evaluated 2 runs vs rnd-s0-s0",
+  "started": "2026-12-12T02:10:54",
+  "ended": "2026-12-12T02:45:13",
+  "duration_s": 2059.6
+}

@@ -1,4 +1,4 @@
-﻿run_id,script,host,status,main_metric
+run_id,script,host,status,main_metric
 20261207-211228_setup_envs_core,setup_envs,<local-pc>,ok,
 20261207-211245_setup_envs_torchvision,setup_envs,<local-pc>,ok,
 20261207-211259_setup_envs_rfdetr,setup_envs,<local-pc>,ok,
@@ -80,3 +80,13 @@
 20261210-112455_score_v3_U-v3,score_v3,536fe264c4b4,ok,"70000 images scored (members=2, tta=1)"
 20261210-113414_select_v3_U-v3,select_v3,536fe264c4b4,ok,2 v3 lists locked
 20261210-125325_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000,predict,a59f3472b68d,ok,"52.75 img/s, 146.8 dets/img, mAP=0.2685"
+20261210-134153_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0,train,ced3476aabda,paused,paused 7/20ep (resume ready)
+20261210-152838_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0,train,8792a5d92ded,paused,paused 12/20ep (resume ready)
+20261211-011947_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0,train,b2f2b3c2f11d,ok,mAP=0.2882 AP50=0.5084 train=93.0min
+20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000,predict,b2f2b3c2f11d,ok,"58.26 img/s, 124.3 dets/img, mAP=0.2860"
+20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0,train,9afe7bdffba1,paused,paused 5/20ep (resume ready)
+20261211-050445_train_ds_rfdetr_m-rnd-s0_10000-colab-s0,train,23239368255c,paused,paused 10/20ep (resume ready)
+20261211-063904_train_ds_rfdetr_m-rnd-s0_10000-colab-s0,train,23239368255c,paused,paused 15/20ep (resume ready)
+20261211-082943_train_ds_rfdetr_m-rnd-s0_10000-colab-s0,train,8d9a3ca3e420,ok,mAP=0.2738 AP50=0.4885 train=97.2min
+20261211-100840_predict_ds_rfdetr_m-T-orig-colab-s0-rnd-s0_10000,predict,8d9a3ca3e420,ok,"54.25 img/s, 127.1 dets/img, mAP=0.2753"
+20261212-021054_compare_eval_T,compare_eval,7d7d644569b5,ok,evaluated 2 runs vs rnd-s0-s0

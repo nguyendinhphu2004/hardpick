@@ -1,0 +1,8 @@
+{
+  "run_id": "20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0",
+  "status": "paused",
+  "main_metric": "paused 5/20ep (resume ready)",
+  "started": "2026-12-11T03:21:16",
+  "ended": "2026-12-11T04:57:50",
+  "duration_s": 5794.2
+}

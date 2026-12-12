@@ -1,0 +1,8 @@
+baseline: rnd-s0-s0=/content/drive/MyDrive/ai20k_hardsel/outputs/cache/ds_rfdetr_m/T_orig_colab-s0-rnd-s0_10000.parquet
+candidates:
+- cb-strat-qbc-div-s0=/content/drive/MyDrive/ai20k_hardsel/outputs/cache/ds_rfdetr_m/T_orig_colab-s0-cb-strat-qbc-div_10000.parquet
+split: T
+n_boot: 1000
+seed: 0
+workers: 0
+out_dir: /content/drive/MyDrive/ai20k_hardsel/analysis/v3_eval

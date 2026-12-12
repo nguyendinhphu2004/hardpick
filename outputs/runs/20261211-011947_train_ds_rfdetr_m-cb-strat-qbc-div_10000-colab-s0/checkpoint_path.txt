@@ -1,0 +1,1 @@
+/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0/checkpoint_best_ema.pth

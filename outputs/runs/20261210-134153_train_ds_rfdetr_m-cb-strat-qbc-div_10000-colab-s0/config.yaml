@@ -1,0 +1,45 @@
+model:
+  name: ds_rfdetr_m
+  framework: rfdetr
+  variant: medium
+  license: Apache-2.0
+  score_type: sigmoid
+  input:
+    resolution: 576
+    mode: square
+  train:
+    epochs: 20
+    lr_drop: 15
+    batch_size: 4
+    grad_accum: 4
+    lr: 0.0001
+    checkpoint_interval: 1
+    num_workers: 2
+    amp: true
+    early_stopping: false
+    seed: 0
+  predict:
+    t_low: 0.05
+    top_n: 300
+    batch_size: 16
+args:
+  model: configs/models/ds_rfdetr_m.yaml
+  train: U
+  val: V
+  limit_train: null
+  limit_val: null
+  train_list: /content/ai20k-final-project/data/splits/selections_v3/cb-strat-qbc-div_10000.txt
+  set:
+  - train.seed=0
+  - train.epochs=20
+  - train.lr_drop=15
+  - train.batch_size=4
+  - train.grad_accum=4
+  - train.num_workers=2
+  - train.checkpoint_interval=1
+  - predict.batch_size=16
+  resume: /content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0/checkpoint_1.ckpt
+  out_dir: /content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0
+  max_session_epochs: 5
+  eval: true
+  tag: colab-s0

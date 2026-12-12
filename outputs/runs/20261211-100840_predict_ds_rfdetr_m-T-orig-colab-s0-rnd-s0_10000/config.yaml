@@ -1,0 +1,37 @@
+model:
+  name: ds_rfdetr_m
+  framework: rfdetr
+  variant: medium
+  license: Apache-2.0
+  score_type: sigmoid
+  input:
+    resolution: 576
+    mode: square
+  train:
+    epochs: 20
+    lr_drop: 15
+    batch_size: 8
+    grad_accum: 2
+    lr: 0.0001
+    checkpoint_interval: 5
+    num_workers: 8
+    amp: true
+    early_stopping: false
+    seed: 0
+  predict:
+    t_low: 0.05
+    top_n: 300
+    batch_size: 16
+args:
+  model: configs/models/ds_rfdetr_m.yaml
+  checkpoint: /content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0/checkpoint_best_ema.pth
+  checkpoint_tag: null
+  split: T
+  view: orig
+  limit: null
+  batch_size: 16
+  workers: 2
+  set: []
+  eval: true
+  tag: colab-s0-rnd-s0_10000
+  out: null

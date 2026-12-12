@@ -1,0 +1,115 @@
+2026-12-11 03:21:18 | INFO    | hardsel.train | run 20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0 started on 9afe7bdffba1 (colab)
+2026-12-11 03:21:18 | INFO    | hardsel.train | run dir: /content/drive/MyDrive/ai20k_hardsel/outputs/runs/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0
+2026-12-11 03:21:32 | WARNING | py.warnings | /usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+
+2026-12-11 03:21:32 | WARNING | py.warnings | /usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+
+[2026-12-11 03:21:33] [INFO] rf-detr - Downloading pretrained weights for /root/.cache/roboflow/models/rf-detr-medium.pth
+/root/.cache/roboflow/models/rf-detr-medium.pth:   0%|          | 0.00/386M [00:00<?, ?iB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:   2%|▏         | 8.70M/386M [00:00<00:04, 91.2MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:   5%|▍         | 18.2M/386M [00:00<00:04, 95.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:   7%|▋         | 27.3M/386M [00:00<00:03, 96.1MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:   9%|▉         | 36.5M/386M [00:00<00:08, 44.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  12%|█▏        | 46.8M/386M [00:00<00:06, 57.5MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  15%|█▍        | 57.4M/386M [00:00<00:04, 69.7MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  17%|█▋        | 66.1M/386M [00:01<00:04, 69.5MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  19%|█▉        | 74.2M/386M [00:01<00:04, 67.2MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  21%|██        | 81.6M/386M [00:01<00:04, 68.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  23%|██▎       | 88.8M/386M [00:01<00:04, 69.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  25%|██▌       | 97.8M/386M [00:01<00:03, 76.0MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  27%|██▋       | 105M/386M [00:01<00:03, 75.1MiB/s] /root/.cache/roboflow/models/rf-detr-medium.pth:  29%|██▉       | 113M/386M [00:01<00:04, 67.5MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  31%|███▏      | 121M/386M [00:01<00:03, 73.0MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  34%|███▎      | 130M/386M [00:01<00:03, 76.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  36%|███▌      | 138M/386M [00:02<00:03, 80.1MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  38%|███▊      | 146M/386M [00:02<00:03, 81.8MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  40%|███▉      | 154M/386M [00:02<00:03, 64.1MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  42%|████▏     | 163M/386M [00:02<00:03, 71.2MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  45%|████▍     | 172M/386M [00:02<00:02, 77.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  47%|████▋     | 182M/386M [00:02<00:02, 83.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  49%|████▉     | 190M/386M [00:02<00:02, 83.7MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  51%|█████▏    | 199M/386M [00:02<00:02, 77.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  53%|█████▎    | 206M/386M [00:03<00:02, 71.3MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  55%|█████▌    | 214M/386M [00:03<00:02, 73.0MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  57%|█████▋    | 221M/386M [00:03<00:02, 74.2MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  59%|█████▉    | 229M/386M [00:03<00:02, 77.1MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  61%|██████▏   | 237M/386M [00:03<00:02, 67.7MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  63%|██████▎   | 243M/386M [00:03<00:02, 62.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  65%|██████▍   | 250M/386M [00:03<00:02, 62.3MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  66%|██████▌   | 256M/386M [00:03<00:02, 60.0MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  68%|██████▊   | 261M/386M [00:03<00:02, 54.6MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  70%|███████   | 271M/386M [00:04<00:01, 65.2MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  73%|███████▎  | 281M/386M [00:04<00:01, 76.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  75%|███████▍  | 288M/386M [00:04<00:01, 63.5MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  76%|███████▋  | 295M/386M [00:04<00:02, 45.6MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  78%|███████▊  | 300M/386M [00:04<00:02, 36.7MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  80%|███████▉  | 307M/386M [00:04<00:01, 42.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  81%|████████  | 312M/386M [00:05<00:02, 33.1MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  82%|████████▏ | 316M/386M [00:05<00:02, 33.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  83%|████████▎ | 321M/386M [00:05<00:01, 36.6MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  84%|████████▍ | 326M/386M [00:05<00:01, 40.6MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  86%|████████▌ | 331M/386M [00:05<00:01, 37.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  87%|████████▋ | 336M/386M [00:05<00:01, 42.4MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  88%|████████▊ | 341M/386M [00:05<00:01, 43.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  90%|████████▉ | 347M/386M [00:05<00:00, 49.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  91%|█████████▏| 353M/386M [00:06<00:00, 51.8MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  93%|█████████▎| 358M/386M [00:06<00:00, 54.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  94%|█████████▍| 364M/386M [00:06<00:00, 56.8MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  96%|█████████▌| 371M/386M [00:06<00:00, 59.3MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  98%|█████████▊| 377M/386M [00:06<00:00, 61.0MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth:  99%|█████████▉| 383M/386M [00:06<00:00, 60.9MiB/s]/root/.cache/roboflow/models/rf-detr-medium.pth: 100%|██████████| 386M/386M [00:06<00:00, 60.8MiB/s]
+[2026-12-11 03:21:41] [INFO] rf-detr - MD5 validation successful for /root/.cache/roboflow/models/rf-detr-medium.pth
+[2026-12-11 03:21:43] [INFO] rf-detr - File /root/.cache/roboflow/models/rf-detr-medium.pth already exists with correct MD5 hash.
+2026-12-11 03:21:45 | INFO    | hardsel.train | rfdetr train kwargs: {'dataset_dir': '/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0/dataset', 'output_dir': '/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0', 'epochs': 20, 'batch_size': 4, 'grad_accum_steps': 4, 'lr': 0.0001, 'num_workers': 2, 'checkpoint_interval': 1, 'early_stopping': False, 'seed': 0, 'lr_scheduler_kwargs': {'lr_drop': 15}}
+[2026-12-11 03:21:51] [INFO] rf-detr - File /root/.cache/roboflow/models/rf-detr-medium.pth already exists with correct MD5 hash.
+[2026-12-11 03:21:53] [WARNING] rf-detr - Checkpoint has 90 classes but model is configured for 10. The detection head will be re-initialized to 10 classes.
+2026-12-11 03:22:01 | INFO    | pytorch_lightning.utilities.rank_zero | Using 16bit Automatic Mixed Precision (AMP)
+2026-12-11 03:22:01 | INFO    | pytorch_lightning.utilities.rank_zero | GPU available: True (cuda), used: True
+2026-12-11 03:22:01 | INFO    | pytorch_lightning.utilities.rank_zero | TPU available: False, using: 0 TPU cores
+2026-12-11 03:22:01 | INFO    | pytorch_lightning.utilities.rank_zero | 💡 Tip: For seamless cloud logging and experiment tracking, try installing [litlogger](https://pypi.org/project/litlogger/) to enable LitLogger, which logs metrics and artifacts automatically to the Lightning Experiments platform.
+2026-12-11 03:22:01 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/lightning_fabric/loggers/csv_logs.py:268: Experiment logs directory /content/drive/.shortcut-targets-by-id/12sHeZpZdmaxeR8KuwU_jXZ0cRHBmcKU7/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0/ exists and is not empty. Previous log files in this directory will be deleted when the new ones are saved!
+
+[2026-12-11 03:22:01] [INFO] rf-detr - Building Roboflow train dataset with square resize at resolution 576
+[2026-12-11 03:22:01] [INFO] rf-detr - Using multi-scale training with square resize and scales: [736]
+[2026-12-11 03:22:01] [INFO] rf-detr - Built 1 Albumentations transforms from config
+[2026-12-11 03:22:01] [INFO] rf-detr - Built 1 Albumentations transforms from config
+loading annotations into memory...
+Done (t=0.58s)
+creating index...
+index created!
+[2026-12-11 03:22:03] [INFO] rf-detr - Building Roboflow val dataset with square resize at resolution 576
+[2026-12-11 03:22:03] [INFO] rf-detr - Using multi-scale training with square resize and scales: [736]
+loading annotations into memory...
+Done (t=0.12s)
+creating index...
+index created!
+2026-12-11 03:22:05 | INFO    | gcsfs | gcsfs experimental features enabled via GCSFS_EXPERIMENTAL_ZB_HNS_SUPPORT.
+2026-12-11 03:22:05 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/pytorch_lightning/callbacks/model_checkpoint.py:881: Checkpoint directory /content/drive/.shortcut-targets-by-id/12sHeZpZdmaxeR8KuwU_jXZ0cRHBmcKU7/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0 exists and is not empty.
+
+2026-12-11 03:22:05 | INFO    | pytorch_lightning.accelerators.cuda | LOCAL_RANK: 0 - CUDA_VISIBLE_DEVICES: [0]
+2026-12-11 03:22:05 | INFO    | pytorch_lightning.utilities.rank_zero | Loading `train_dataloader` to estimate number of stepping batches.
+2026-12-11 03:22:05 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/pytorch_lightning/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
+
+2026-12-11 03:22:05 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/pytorch_lightning/utilities/model_summary/model_summary.py:242: Precision 16-mixed is not supported by the model summary.  Estimated model size in MB will not be accurate. Using 32 bits instead.
+
+┏━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━┳━━━━━━━┓
+┃   ┃ Name        ┃ Type         ┃ Params ┃ Mode  ┃ FLOPs ┃
+┡━━━╇━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━╇━━━━━━━┩
+│ 0 │ model       │ LWDETR       │ 33.4 M │ train │     0 │
+│ 1 │ criterion   │ SetCriterion │      0 │ train │     0 │
+│ 2 │ postprocess │ PostProcess  │      0 │ train │     0 │
+└───┴─────────────┴──────────────┴────────┴───────┴───────┘
+Trainable params: 33.4 M                                                        
+Non-trainable params: 0                                                         
+Total params: 33.4 M                                                            
+Total estimated model params size (MB): 133.598                                 
+Modules in train mode: 483                                                      
+Modules in eval mode: 0                                                         
+Total FLOPs: 0                                                                  
+2026-12-11 03:22:05 | INFO    | lightning_fabric.utilities.seed | Seed set to 0
+2026-12-11 03:22:10 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/rfdetr/models/_assignment.py:76: RuntimeWarning: Triton linear-assignment support is unavailable for this CUDA input; using SciPy on CPU.
+  assignment = torch_linear_assignment.batch_linear_assignment(stacked)
+
+2026-12-11 03:22:12 | WARNING | py.warnings | /content/.venvs/rfdetr/lib/python3.13/site-packages/pytorch_lightning/core/module.py:1333: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+
+[2026-12-11 03:39:42] [INFO] rf-detr - Skipping validation-loss computation: compute_val_loss='auto' found no scheduler or callback monitoring 'val/loss', so no 'val/loss' metric is logged this run. Set compute_val_loss=True to log it every validation epoch (for example to read the curve from metrics.csv, TensorBoard, or Weights & Biases).
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m1[0m/[1;36m20[0m[1m)[0m — Overall Metrics            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2619[0m │ [1;36m0.4663[0m │ [1;36m0.2504[0m │ [1;36m0.4184[0m │ [1;36m0.4825[0m │ [1;36m0.5922[0m │ [1;36m0.4231[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[2026-12-11 03:40:49] [INFO] rf-detr - Best EMA metric improved to 0.2619 (epoch 0)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m2[0m/[1;36m20[0m[1m)[0m — Overall Metrics            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2794[0m │ [1;36m0.4990[0m │ [1;36m0.2652[0m │ [1;36m0.4241[0m │ [1;36m0.5153[0m │ [1;36m0.5959[0m │ [1;36m0.4655[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[2026-12-11 03:59:57] [INFO] rf-detr - Best EMA metric improved to 0.2794 (epoch 1)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m3[0m/[1;36m20[0m[1m)[0m — Overall Metrics            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2846[0m │ [1;36m0.5102[0m │ [1;36m0.2760[0m │ [1;36m0.4503[0m │ [1;36m0.5253[0m │ [1;36m0.6264[0m │ [1;36m0.4591[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[2026-12-11 04:18:50] [INFO] rf-detr - Best EMA metric improved to 0.2846 (epoch 2)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m4[0m/[1;36m20[0m[1m)[0m — Overall Metrics            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2880[0m │ [1;36m0.5163[0m │ [1;36m0.2710[0m │ [1;36m0.4594[0m │ [1;36m0.5292[0m │ [1;36m0.6497[0m │ [1;36m0.4505[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+[2026-12-11 04:38:02] [INFO] rf-detr - Best EMA metric improved to 0.2880 (epoch 3)
+            Val [1m([0mema[1m)[0m [1m([0mEpoch [1;36m5[0m/[1;36m20[0m[1m)[0m — Overall Metrics            
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃           mAP            ┃  mAR   ┃         F1 sweep         ┃
+┡━━━━━━━━┯━━━━━━━━┯━━━━━━━━╇━━━━━━━━╇━━━━━━━━┯━━━━━━━━┯━━━━━━━━┩
+│ [1;92m50:95[0m  │   [1;36m50[0m   │   [1;36m75[0m   │  @[1;36m500[0m  │   F1   │  Prec  │ Recall │
+├────────┼────────┼────────┼────────┼────────┼────────┼────────┤
+│ [1;36m0.2865[0m │ [1;36m0.5109[0m │ [1;36m0.2677[0m │ [1;36m0.4487[0m │ [1;36m0.5250[0m │ [1;36m0.5871[0m │ [1;36m0.4813[0m │
+└────────┴────────┴────────┴────────┴────────┴────────┴────────┘
+2026-12-11 04:57:32 | INFO    | hardsel.train | Session epoch cap reached (5/20 epochs, +5 this session) — stopping cleanly after checkpoint save.
+[2026-12-11 04:57:48] [INFO] rf-detr - Best total checkpoint saved from EMA (regular=0.0000, ema=0.2880)
+[2026-12-11 04:57:50] [INFO] rf-detr - Loaded best weights from /content/drive/.shortcut-targets-by-id/12sHeZpZdmaxeR8KuwU_jXZ0cRHBmcKU7/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0/checkpoint_best_total.pth into the model.
+2026-12-11 04:57:50 | INFO    | hardsel.train | metrics[session_pause]: {"completed_epochs": 5, "total_epochs": 20, "out_dir": "/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0"}
+2026-12-11 04:57:50 | INFO    | hardsel.train | run 20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0 paused: Paused cleanly after 5/20 epochs in /content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0
+2026-12-11 04:57:50 | INFO    | hardsel.train | run 20261211-032116_train_ds_rfdetr_m-rnd-s0_10000-colab-s0 finished: paused in 5794.2s

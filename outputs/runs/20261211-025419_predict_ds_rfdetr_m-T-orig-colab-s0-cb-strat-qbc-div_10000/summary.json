@@ -1,0 +1,8 @@
+{
+  "run_id": "20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000",
+  "status": "ok",
+  "main_metric": "58.26 img/s, 124.3 dets/img, mAP=0.2860",
+  "started": "2026-12-11T02:54:19",
+  "ended": "2026-12-11T02:59:45",
+  "duration_s": 326.0
+}

@@ -1,0 +1,36 @@
+{
+  "train": {
+    "train_s": 5580.2,
+    "checkpoint": "/content/drive/MyDrive/ai20k_hardsel/outputs/models/ds_rfdetr_m/20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0/checkpoint_best_ema.pth",
+    "n_train": 10000,
+    "train_list": "cb-strat-qbc-div_10000",
+    "peak_vram_gb": 4.13,
+    "gpu": "Tesla T4"
+  },
+  "eval_V": {
+    "n_images": 2018,
+    "wall_s": 34.3,
+    "img_per_s": 58.8,
+    "model_ms_per_img": 16.6,
+    "peak_vram_gb": 0.84,
+    "n_dets": 247948,
+    "dets_per_img": 122.9,
+    "mAP": 0.28818879997571,
+    "AP50": 0.5084481418850139,
+    "AP75": 0.2732330090377517,
+    "AP_small": 0.11273138127431172,
+    "AP_medium": 0.32362190235556487,
+    "AP_large": 0.5601788472372807,
+    "AR100": 0.40836880478272697,
+    "AP_cls0": 0.29078319267353026,
+    "AP_cls1": 0.2044402528272974,
+    "AP_cls2": 0.4549246564840191,
+    "AP_cls3": 0.38961645452439525,
+    "AP_cls4": 0.43848454111798624,
+    "AP_cls5": 0.03754197158846318,
+    "AP_cls6": 0.24602781219816416,
+    "AP_cls7": 0.25334199897609444,
+    "AP_cls8": 0.2242297630925711,
+    "AP_cls9": 0.3424973562745789
+  }
+}
