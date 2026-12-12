@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "_doc": "docs/DESKTOP_ARCHITECTURE.md 2.2-2.3. Two runtimes instead of six venvs: core (app and CPU steps, no torch) and one ml runtime chosen for this computer. 'roles' maps the names the pipeline asks for to a runtime kind; a role whose runtime is not installed and verified falls back to the old .venvs/<role>.",
+  "python": "3.12",
+  "runtimes": {
+    "core": {
+      "kind": "core",
+      "label": "App and CPU steps",
+      "input": "envs/runtime/core.in",
+      "lock": "envs/lock/runtime-core.txt",
+      "index": "https://pypi.org/simple",
+      "size_gb": 0.4,
+      "check": "import fastapi, uvicorn, pandas, pyarrow, sklearn, PIL"
+    },
+    "ml-cu126": {
+      "kind": "ml",
+      "label": "Models on an NVIDIA GPU (CUDA 12.6)",
+      "accelerator": "cuda",
+      "input": "envs/runtime/ml.in",
+      "lock": "envs/lock/runtime-ml-cu126.txt",
+      "index": "https://download.pytorch.org/whl/cu126",
+      "extra_index": "https://pypi.org/simple",
+      "size_gb": 5.5,
+      "check": "probe"
+    },
+    "ml-cpu": {
+      "kind": "ml",
+      "label": "Models on the processor",
+      "accelerator": "cpu",
+      "input": "envs/runtime/ml.in",
+      "lock": "envs/lock/runtime-ml-cpu.txt",
+      "index": "https://download.pytorch.org/whl/cpu",
+      "extra_index": "https://pypi.org/simple",
+      "size_gb": 1.8,
+      "check": "probe"
+    }
+  },
+  "roles": {
+    "core": "core",
+    "webapp": "core",
+    "torchvision": "ml",
+    "yolox": "ml",
+    "dfine": "ml",
+    "rfdetr": "ml"
+  }
+}

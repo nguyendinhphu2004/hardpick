@@ -1,4 +1,4 @@
-# v2 downstream model (docs/PLAN.md section 5): RF-DETR-M, official COCO checkpoint, finetuned on the 10 BDD classes.
+# v2 downstream model (research/docs/PLAN.md section 5): RF-DETR-M, official COCO checkpoint, finetuned on the 10 BDD classes.
 # The SAME config for every selection list; only --train-list changes. venv .venvs/rfdetr. Not a committee member.
 # epochs / lr_drop are fixed by the Q4 pilot on RND-s0@10k (V curve only), see decisions.md.
 name: ds_rfdetr_m

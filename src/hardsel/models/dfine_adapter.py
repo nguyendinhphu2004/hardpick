@@ -30,6 +30,7 @@ import torch
 import torch.nn.functional as F
 
 from .. import NUM_CLASSES
+from .. import device as DV
 from ..utils import get_paths, project_root
 from .common import H, W, select_per_query
 
@@ -69,14 +70,9 @@ def _yaml_cfg(cfg: dict, coco_json: Path | None = None, images_root: Path | None
 
 
 def pretrained_path() -> Path:
-    """Official obj2coco checkpoint, downloaded once into outputs/checkpoints/ (authors' GitHub release)."""
-    p = get_paths()["artifacts"] / "checkpoints" / "dfine_m_obj2coco.pth"
-    if not p.exists():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".part")
-        urllib.request.urlretrieve(WEIGHTS_URL, tmp)
-        tmp.rename(p)
-    return p
+    """Official obj2coco checkpoint (authors' GitHub release), verified by SHA-256 through the model catalog."""
+    from .. import model_store
+    return model_store.path("dfine_m_obj2coco")
 
 
 def load_pretrained(model, log) -> None:
@@ -130,7 +126,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     tc = cfg["train"]
     seed = int(tc.get("seed", 0))
     set_seed(seed)
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = DV.pick()
     paths = get_paths()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -162,8 +158,8 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     epochs = int(tc["epochs"])
     warm = int(tc.get("warmup_iters", 500))
     clip = float(tc.get("clip_max_norm", 0.1))
-    amp = bool(tc.get("amp", True)) and dev.type == "cuda"
-    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+    amp = DV.amp_ok(dev, bool(tc.get("amp", True)))
+    scaler = DV.grad_scaler(dev, amp)
     ema = ModelEMA(model, decay=float(tc.get("ema_decay", 0.9998)), warmups=int(tc.get("ema_warmups", 1000)))
     val_ids = split_image_ids("V", int(tc.get("val_limit", 500)), seed)
     eval_every = int(tc.get("eval_interval", 5))
@@ -184,8 +180,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
              "stop_epoch=%d (no aug / no multi-scale after), warmup %d it, EMA %.4f, amp=%s, %d batches/epoch, "
              "%.1fM params", len(dl.dataset), dl.batch_size, accum, lr, lr_bb, wd, epochs, stop, warm,
              ema.decay, amp, len(dl), n_params / 1e6)
-    if dev.type == "cuda":
-        torch.cuda.reset_peak_memory_stats()
+    DV.reset_peak(dev)
     for ep in range(start_ep, epochs):
         dl.set_epoch(ep)
         if ep == stop and start_ep < stop:
@@ -206,9 +201,9 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
             samples = samples.to(dev, non_blocking=True)
             targets = [{kk: v.to(dev) if isinstance(v, torch.Tensor) else v for kk, v in t.items()} for t in targets]
             metas = dict(epoch=ep, step=k, global_step=it, epoch_step=len(dl) // accum)
-            with torch.autocast("cuda", enabled=amp):
+            with DV.autocast(dev, amp):
                 outputs = model(samples, targets=targets)
-            with torch.autocast("cuda", enabled=False):
+            with DV.no_autocast(dev):
                 loss_dict = criterion(outputs, targets, **metas)
             loss = sum(loss_dict.values())
             if not math.isfinite(loss.item()):
@@ -238,7 +233,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
                          opt.param_groups[-1]["lr"], tuple(samples.shape[-2:]))
         rec = {"epoch": ep, "loss": run / max(n, 1), "epoch_s": round(time.time() - t0, 1),
                "stage": 1 if ep < stop else 2,
-               "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None}
+               "peak_vram_gb": DV.peak_vram_gb(dev)}
         if (ep + 1) % eval_every == 0 or ep == epochs - 1 or ep == stop - 1:
             ev = _evaluate(ema.module, cfg, val_ids)
             rec.update({f"val_{k}": v for k, v in ev.items()})
@@ -267,7 +262,7 @@ class Predictor:
 
     def __init__(self, cfg: dict, checkpoint: str | Path | None = None, device: torch.device | None = None,
                  amp: bool = True, model=None):
-        self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or DV.pick()
         # checkpoint "coco" (v2 committee): official dfine_m_obj2coco.pth (EMA weights) with its 80-class head,
         # no finetune; class vectors are mapped to the project taxonomy (common.COCO80_FOR_PROJECT).
         self.coco = model is None and str(checkpoint) == "coco"
@@ -286,7 +281,7 @@ class Predictor:
                 model.load_state_dict(ck["model"])
             model.to(self.device)
         self.model = model
-        self.amp = amp and self.device.type == "cuda"
+        self.amp = DV.amp_ok(self.device, amp)
         p = cfg["predict"]
         self.size = int(cfg["input"]["resolution"])
         self.t_low, self.top_n = float(p.get("t_low", 0.05)), int(p.get("top_n", 300))
@@ -296,7 +291,7 @@ class Predictor:
         was_training = self.model.training
         self.model.eval()
         x = to_input(imgs, self.size, self.device)
-        with torch.autocast("cuda", enabled=self.amp):
+        with DV.autocast(self.device, self.amp):
             out = self.model(x)
         logits, boxes = out["pred_logits"].float(), out["pred_boxes"].float()
         if was_training:

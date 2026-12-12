@@ -1,0 +1,113 @@
+# HardPick
+
+**Chọn đúng những ảnh đáng gán nhãn.** HardPick cho ba detector pretrain xem một thư mục ảnh chưa có nhãn, tìm những ảnh mà
+ba model bất đồng nhiều, rồi lập một danh sách ngắn để bạn gán nhãn. Sau đó nó train một detector trên danh sách đó và trên
+một danh sách ngẫu nhiên cùng cỡ, để bạn thấy việc chọn có đáng hay không trên chính dữ liệu của bạn.
+
+[English](README.md)
+
+- Chạy trên máy của bạn. Ảnh và nhãn không rời khỏi máy.
+- Giao diện web dẫn qua tám bước, từ nhập thư mục ảnh đến so hai model đã train.
+- Không cần nhãn để chọn ảnh. Nhãn chỉ dùng để train và đo.
+
+> **Nên kỳ vọng gì.** Trên BDD100K (70.000 ảnh dashcam, ngân sách 10.000 ảnh), chọn theo độ bất đồng của ủy ban chỉ hơn chọn
+> ngẫu nhiên 0,4 mAP, nằm trong mức nhiễu. Lợi thế lớn hơn khi ngân sách nhỏ (+1,7 mAP ở 2.500 ảnh), ở ảnh đông vật thể và ở
+> lớp hiếm. Chọn theo độ bất định của một model thì kém hẳn random (−2,3 mAP). Toàn bộ nghiên cứu, kể cả kết quả âm, ở
+> [research/](research/README.md).
+
+## Yêu cầu
+
+| | |
+|---|---|
+| Hệ điều hành | Windows 10 hoặc 11 (đã thử). Linux và macOS: đã có script nhưng chưa thử |
+| GPU | Nên có GPU NVIDIA từ 4 GB bộ nhớ. Không có GPU thì bước chấm điểm chạy trên CPU (chậm) và việc train bị tắt trừ khi bạn cho phép |
+| Ổ đĩa | Khoảng 1 GB cho app, 5 GB cho runtime model, 1 GB cho trọng số model, cộng với ảnh của bạn |
+| Công cụ | [uv](https://docs.astral.sh/uv/getting-started/installation/) và [Node.js](https://nodejs.org) 20 trở lên (chỉ để build giao diện một lần). Không cần tự cài Python: uv tự mang Python 3.12 |
+
+## Bắt đầu nhanh
+
+```powershell
+git clone https://github.com/nguyendinhphu2004/hardpick.git
+cd hardpick
+.\hardpick.cmd setup
+.\hardpick.cmd start
+```
+
+Trên Linux hoặc macOS dùng `./hardpick setup` và `./hardpick start`.
+
+`setup` cài runtime của app (khoảng 0,4 GB) từ lockfile có ghim phiên bản và kiểm hash, rồi build giao diện web. `start` mở
+app trong trình duyệt ở http://127.0.0.1:8000.
+
+Runtime model (PyTorch và các detector, khoảng 5 GB) được cài riêng vì nó tùy vào máy:
+
+- trong app: **Settings → Computer → Runtimes → Install**, hoặc
+- từ terminal: `hardpick setup --ml auto` (chọn bản CUDA 12.6 nếu có GPU NVIDIA, nếu không thì bản CPU).
+
+Trọng số model (khoảng 950 MB) được tải từ nguồn chính thức vào lần đầu một bước cần đến, và được kiểm bằng hash SHA-256.
+`hardpick doctor` cho biết những gì đã cài.
+
+## Cách hoạt động
+
+| Bước | Việc | Chạy trên |
+|---|---|---|
+| 1. Import | Đọc thư mục ảnh, tìm file hỏng và ảnh gần trùng, tách tập validation và tập test | CPU |
+| 2. Ủy ban dự đoán | Faster R-CNN v2, YOLOX-m và D-FINE-M, đều pretrain trên COCO, phát hiện vật thể trên mọi ảnh. Ba model chạy như một khối | GPU |
+| 3. Chấm điểm | Ghép box giữa ba model và đo mức bất đồng, theo từng vật thể và từng ảnh | CPU |
+| 4. Embedding | DINOv2 mô tả từng ảnh và vật thể, để danh sách phủ được nhiều loại cảnh và vật thể | GPU |
+| 5. Chọn ảnh | Lập các danh sách: vài phương pháp chọn, cộng danh sách ngẫu nhiên cùng cỡ làm đối chứng. Danh sách được khóa bằng hash trước khi train | CPU |
+| 6. Gán nhãn | Bạn gán nhãn danh sách đã chọn và ảnh test bằng công cụ của mình, rồi tải lên file COCO JSON | bạn |
+| 7. Train | Train RF-DETR-M trên danh sách đã chọn và trên danh sách đối chứng, cùng thiết lập | GPU |
+| 8. Đánh giá | Đo hai model trên ảnh test (mAP, AP50, AP75, từng lớp) | GPU |
+
+Việc chọn ảnh không bao giờ nhìn nhãn. Mỗi bước ghi một manifest gồm hash của đầu vào và đầu ra, phiên bản code và thiết bị,
+và một bước có thể chạy tiếp sau khi bị ngắt.
+
+Khi đọc kết quả: một lần train trên tập test nhỏ có nhiễu lớn. App có ghi rõ điều này ở trang kết quả; chênh lệch một hai điểm
+mAP giữa hai danh sách rất có thể chỉ là ngẫu nhiên.
+
+## Dữ liệu nằm ở đâu
+
+| Gì | Ở đâu |
+|---|---|
+| Dự án của bạn (cache, danh sách, model, nhãn) | `workspaces/` trong repo, hoặc thư mục truyền cho `hardpick start --data` |
+| Runtime, trọng số model, log | `%LOCALAPPDATA%\HardPick` (Windows), `~/.local/share/hardpick` (Linux), `~/Library/Application Support/HardPick` (macOS) |
+
+Ảnh của bạn ở nguyên chỗ cũ; dự án chỉ lưu đường dẫn.
+
+## Trọng số model và license
+
+Mã của HardPick theo [Apache License 2.0](LICENSE). Trọng số mà app tải về giữ điều khoản riêng, liệt kê ở
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Cần chú ý một cái: **D-FINE-M** được pretrain trên Objects365, và tác giả
+nói các checkpoint đó có thể chịu điều khoản của Objects365. Hãy kiểm tra trước khi dùng cho mục đích thương mại.
+
+## Cấu trúc repo
+
+```
+hardpick.cmd, hardpick       lệnh chạy: setup, start, doctor, test
+scripts/hardpick.py          phần lệnh chạy gọi tới
+src/hardsel/                 phương pháp: model, chấm điểm, chọn ảnh, đánh giá; tasks/ chứa các bước pipeline
+webapp/backend/              server FastAPI, hàng đợi job, pipeline
+webapp/frontend/             giao diện React
+configs/                     cấu hình model, danh mục trọng số, runtime
+envs/                        đầu vào runtime và lockfile có hash
+third_party/                 YOLOX, D-FINE, DINOv2, Faiss e-means (kèm license)
+research/                    nghiên cứu trên BDD100K: kế hoạch, đăng ký trước, script, phân tích
+docs/                        ghi chú thiết kế
+tests/, webapp/tests/        test
+```
+
+## Phát triển
+
+```powershell
+.\hardpick.cmd test                         # bộ test của app, chạy trên runtime của app
+cd webapp\frontend; npm run dev             # giao diện có hot reload (gọi API ở cổng 8000)
+```
+
+Xem [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Ghi nhận
+
+HardPick dựa trên [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX), [D-FINE](https://github.com/Peterande/D-FINE),
+[torchvision](https://github.com/pytorch/vision), [DINOv2](https://github.com/facebookresearch/dinov2),
+[RF-DETR](https://github.com/roboflow/rf-detr), [Faiss e-means](https://github.com/facebookresearch/faiss) và
+[uv](https://github.com/astral-sh/uv). Nghiên cứu dùng [BDD100K](https://bdd-data.berkeley.edu/), không có trong repo này.

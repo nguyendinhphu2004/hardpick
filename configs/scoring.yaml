@@ -1,4 +1,4 @@
-# Committee scoring (docs/references/tuan-04.md, "Điểm bất đồng cho N model"). Defaults are untuned design choices.
+# Committee scoring (research/docs/references/tuan-04.md, "Điểm bất đồng cho N model"). Defaults are untuned design choices.
 t_low: 0.05              # common score floor: below it a member is "absent"
 top_n_boxes: 300         # per image per member kept in the cache
 cluster_iou: 0.55        # greedy clustering: IoU with the seed box

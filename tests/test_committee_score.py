@@ -1,4 +1,4 @@
-"""The four MANDATORY unit tests of docs/references/tuan-04.md (before any real run), plus N-collapse checks."""
+"""The four MANDATORY unit tests of research/docs/references/tuan-04.md (before any real run), plus N-collapse checks."""
 import numpy as np
 from scipy.stats import spearmanr
 

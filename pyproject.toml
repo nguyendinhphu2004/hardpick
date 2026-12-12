@@ -4,9 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hardsel"
-version = "0.1.0"
-description = "Hard-image selection on BDD100K by committee disagreement / uncertainty of object detectors"
+version = "0.4.0"
+description = "HardPick: choose the images worth labeling by the disagreement of a committee of pretrained object detectors"
 requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
 # Minimal deps shared by every venv. Framework-specific deps live in envs/*.txt
 dependencies = [
     "numpy>=1.26",

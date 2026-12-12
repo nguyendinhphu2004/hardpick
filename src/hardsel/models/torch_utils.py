@@ -14,6 +14,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 from torchvision.io import ImageReadMode, decode_image
 
+from .. import device as DV
 from ..data.predictions import PredictionCache
 from .common import check_probs_shape, clip_boxes, unflip_boxes
 
@@ -41,26 +42,25 @@ def _collate(batch):
 
 def predict_to_cache(predict_batch: Callable[[list[torch.Tensor]], list[dict]], ids: list[str],
                      files: list[Path], meta: dict, view: str = "orig", batch_size: int = 4,
-                     workers: int = 2, log=None, log_every: int = 200) -> tuple[PredictionCache, dict]:
+                     workers: int = 2, log=None, log_every: int = 200,
+                     dataset: Dataset | None = None) -> tuple[PredictionCache, dict]:
     """Run ``predict_batch`` over all images and build the unified cache (boxes in the original frame).
 
     Returns the cache and timing stats (images/s, ms/img, peak VRAM) for the run log.
     """
-    dl = DataLoader(ImageFiles(ids, files, view), batch_size=batch_size, num_workers=workers,
-                    collate_fn=_collate, pin_memory=torch.cuda.is_available(),
+    dev = DV.pick()
+    dl = DataLoader(dataset if dataset is not None else ImageFiles(ids, files, view), batch_size=batch_size, num_workers=workers,
+                    collate_fn=_collate, pin_memory=DV.pin_memory(dev),
                     persistent_workers=workers > 0)
     records, n_done = [], 0
-    if torch.cuda.is_available():
-        torch.cuda.reset_peak_memory_stats()
+    DV.reset_peak(dev)
     t0 = time.time()
     t_model = 0.0
     for bids, imgs in dl:
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
+        DV.synchronize(dev)
         tm = time.time()
         outs = predict_batch(imgs)
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
+        DV.synchronize(dev)
         t_model += time.time() - tm
         for iid, o in zip(bids, outs):
             b = o["boxes"]
@@ -77,8 +77,7 @@ def predict_to_cache(predict_batch: Callable[[list[torch.Tensor]], list[dict]], 
     wall = time.time() - t0
     stats = {"n_images": len(ids), "wall_s": round(wall, 1), "img_per_s": round(len(ids) / wall, 2),
              "model_ms_per_img": round(1000 * t_model / max(len(ids), 1), 1),
-             "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)
-             if torch.cuda.is_available() else None}
+             "peak_vram_gb": DV.peak_vram_gb(dev), "device": str(dev)}
     cache = PredictionCache.from_records(records, {**meta, "view": view}, ids)
     stats["n_dets"] = int(len(cache.df))
     stats["dets_per_img"] = round(len(cache.df) / max(len(ids), 1), 1)
@@ -126,7 +125,7 @@ def save_json(obj: dict, path: Path) -> None:
 
 
 def device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return DV.pick()
 
 
 __all__ = ["ImageFiles", "predict_to_cache", "coco_eval", "save_json", "device", "np"]

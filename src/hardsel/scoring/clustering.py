@@ -1,6 +1,6 @@
 """Greedy, class-agnostic clustering of boxes across committee members (pipeline step 6).
 
-Algorithm (docs/references/tuan-04.md):
+Algorithm (research/docs/references/tuan-04.md):
   * sort all boxes of all members by score, descending;
   * the highest-scoring free box becomes the cluster seed;
   * every other member contributes AT MOST one box: its highest-scoring free box whose IoU

@@ -1,33 +1,42 @@
-# v2 = pretrained-committee active-learning design (BDD100K hard-image selection).
-# Environments & caches (rebuilt by envs/setup_envs.ps1)
+# HardPick: what stays out of git.
+
+# Python environments and caches
 .venvs/
 .cache/
 __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+build/
+dist/
 
-# Large / regenerable data (keep folder skeletons via .gitkeep)
-**/data/raw/**
-**/data/processed/**
-**/artifacts/**
-# v2: everything a run produces lives in outputs/; only the small run logs in outputs/runs/ are kept
-**/outputs/*
-!**/outputs/runs/
-!**/.gitkeep
+# Frontend
+webapp/frontend/node_modules/
+webapp/frontend/dist/
 
-# Run outputs: keep the index and small text logs, drop heavy outputs
-**/runs/*/outputs/
-**/runs/*/*.pt
-**/runs/*/*.pth
-**/runs/*/*.parquet
+# App data: user projects (images, caches, models) and local logs
+/workspaces/
+/outputs/
+*.log
 
-# Secrets
-kaggle.json
+# Downloaded tools
+/uv.exe
+/uv
+
+# Secrets and machine-specific settings
 .env
-
-# Local copies of what is uploaded to Kaggle
-**/data/kaggle_staging/
-
-# Server address (local only; template: configs/server.env.example)
+kaggle.json
 configs/server.env
+
+# The BDD100K experiment: dataset, derived data and run outputs never go to git (BDD100K license).
+# The locked splits (image name lists) and the analysis are kept.
+research/data/raw/
+research/data/processed/
+research/data/kaggle_staging/
+research/outputs/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "_doc": "Every pretrained weight file HardPick uses (docs/DESKTOP_ARCHITECTURE.md 4.3). Downloaded only from the official URL, used only when the SHA-256 matches. src/hardsel/model_store.py reads this.",
+  "models": [
+    {"id": "frcnn_r50v2_coco", "name": "Faster R-CNN R50-FPN v2 (COCO)", "role": "committee", "file": "fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth",
+     "url": "https://download.pytorch.org/models/fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth",
+     "sha256": "dd69338a24b8d7381807e247652bdc356325bcbaf1cd3e092e00e0a1a58706bf", "size": 175221657,
+     "license": "BSD-3-Clause (torchvision); weights trained on COCO", "redistributable": "check", "legacy_dirs": ["~/.cache/torch/hub/checkpoints"]},
+    {"id": "yolox_m_coco", "name": "YOLOX-m (COCO)", "role": "committee", "file": "yolox_m.pth",
+     "url": "https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_m.pth",
+     "sha256": "60076992b32da82951c90cfa7bd6ab70eba9eda243e08b940a396f60ac2d19b6", "size": 203114461,
+     "license": "Apache-2.0", "redistributable": "yes", "legacy_dirs": ["research/outputs/checkpoints"]},
+    {"id": "dfine_m_obj2coco", "name": "D-FINE-M (Objects365 then COCO)", "role": "committee", "file": "dfine_m_obj2coco.pth",
+     "url": "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_m_obj2coco.pth",
+     "sha256": "183caeb10b3266b62b9bc36917f8b7c0b10c14d3ed2dc4c9ce776ea14e3ec1d8", "size": 79117378,
+     "license": "Code Apache-2.0; weights pretrained on Objects365, which may carry its own terms (see the D-FINE README)", "redistributable": "no",
+     "legacy_dirs": ["research/outputs/checkpoints"]},
+    {"id": "dinov2_vits14", "name": "DINOv2 ViT-S/14", "role": "embeddings", "file": "dinov2_vits14_pretrain.pth",
+     "url": "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth",
+     "sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9", "size": 88283115,
+     "license": "Apache-2.0", "redistributable": "yes", "legacy_dirs": ["~/.cache/torch/hub/checkpoints"]},
+    {"id": "rfdetr_m_coco", "name": "RF-DETR-M (COCO)", "role": "downstream", "file": "rf-detr-medium.pth",
+     "url": "https://repo.roboflow.com/rfdetr/medium_coco/checkpoint_best_regular.pth",
+     "sha256": "749ff6071828aaffac63e204c4f4135ed3d6cdae4d702e086c360edc3b5768c8", "size": 404992918,
+     "license": "Apache-2.0", "redistributable": "yes", "legacy_dirs": ["~/.cache/roboflow/models"]}
+  ]
+}

@@ -15,6 +15,7 @@ import torch
 import torch.nn.functional as F
 
 from .. import NUM_CLASSES
+from .. import device as DV
 from .common import W, H, select_per_query
 
 VARIANTS = {"medium": "RFDETRMedium", "large": "RFDETRLarge", "small": "RFDETRSmall",
@@ -36,7 +37,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
                   lr=float(tc["lr"]), num_workers=int(tc.get("num_workers", 2)),
                   checkpoint_interval=int(tc.get("checkpoint_interval", 1)),
                   early_stopping=bool(tc.get("early_stopping", False)), seed=int(tc.get("seed", 0)))
-    for k in ("lr_encoder", "warmup_epochs", "weight_decay", "eval_batch_size"):
+    for k in ("lr_encoder", "warmup_epochs", "weight_decay", "eval_batch_size", "eval_backend"):  # eval_backend: E9 fallback
         if k in tc:
             kwargs[k] = tc[k]
     # LR schedule (decision D13): rfdetr's "step" preset drops lr x0.1 after lr_drop epochs, default 100,
@@ -70,7 +71,7 @@ class Predictor:
         from rfdetr.detr import RFDETR
 
         self.cfg = cfg
-        self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or DV.pick()
         m = RFDETR.from_checkpoint(str(checkpoint))
         ctx = m.model
         self.net = ctx.model.to(self.device).eval()
@@ -78,7 +79,7 @@ class Predictor:
         self.mean = torch.tensor(m.means, device=self.device).view(1, 3, 1, 1)
         self.std = torch.tensor(m.stds, device=self.device).view(1, 3, 1, 1)
         self.class_names = list(ctx.class_names or [])
-        self.amp = amp and self.device.type == "cuda"
+        self.amp = DV.amp_ok(self.device, amp)
         p = cfg["predict"]
         self.t_low, self.top_n = float(p.get("t_low", 0.05)), int(p.get("top_n", 300))
 
@@ -87,7 +88,7 @@ class Predictor:
         x = torch.stack(imgs).to(self.device, non_blocking=True).float().div_(255)
         x = F.interpolate(x, size=(self.res, self.res), mode="bilinear", align_corners=False)
         x = (x - self.mean) / self.std
-        with torch.autocast("cuda", dtype=torch.float16, enabled=self.amp):
+        with DV.autocast(self.device, self.amp, torch.float16):
             out = self.net(x)
         logits = out["pred_logits"].float()
         if logits.shape[-1] < NUM_CLASSES:

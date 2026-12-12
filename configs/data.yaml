@@ -1,4 +1,4 @@
-# BDD100K det_20 -> project taxonomy and GT validity rules (docs/references/tuan-04.md, "Định nghĩa ca khó").
+# BDD100K det_20 -> project taxonomy and GT validity rules (research/docs/references/tuan-04.md, "Định nghĩa ca khó").
 classes: [pedestrian, rider, car, truck, bus, train, motorcycle, bicycle, traffic light, traffic sign]
 
 # Map label names found in other label versions (2018 labels, mirrors) onto the 10 classes.

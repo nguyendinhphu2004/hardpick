@@ -1,69 +1,114 @@
-# v2: chọn ảnh khó bằng ủy ban detector pretrain (bối cảnh không có nhãn)
+# HardPick
 
-Bắt đầu ngày 2026-12-07, kế thừa hạ tầng của `../v1/` (xem `../v1/ARCHIVED.md`).
+**Pick the images worth labeling.** HardPick looks at a folder of unlabeled images with three pretrained object
+detectors, finds the images where the detectors disagree, and builds a short list for you to label. It then trains a
+detector on your list and on a random list of the same size, so you can see whether the choice paid off on your own data.
 
-**Bài toán.** Một doanh nghiệp có khoảng 70k ảnh dashcam chưa có nhãn (official train của BDD100K) và chỉ đủ ngân sách gán nhãn khoảng 10k ảnh:
+[Tiếng Việt](README.vi.md)
 
-1. Một ủy ban detector pretrain sẵn (không finetune) dự đoán toàn bộ kho ảnh.
-2. Các ảnh mà ủy ban bất đồng nhiều được chọn đi gán nhãn. Trong giả lập, "gán nhãn" chỉ là lấy GT có sẵn.
-3. Chứng minh giá trị bằng cách train cùng một model trên 10k ảnh đã chọn và trên 10k ảnh ngẫu nhiên, rồi so mAP trên tập test.
+- Runs on your own computer. Images and labels never leave it.
+- A web UI walks you through eight steps, from importing a folder to comparing the two trained models.
+- No labels are needed to choose the images. Labels are only used to train and to measure.
 
-**Kế hoạch:** [docs/PLAN.md](docs/PLAN.md). **Tiêu chí chốt trước:** [docs/preregistration.md](docs/preregistration.md). Cả hai còn là bản nháp, chờ duyệt.
+> **What to expect.** On BDD100K (70,000 dashcam images, budget of 10,000), choosing by committee disagreement beat random
+> selection by only 0.4 mAP, which is within the noise. The gain was larger with smaller budgets (+1.7 mAP at 2,500 images),
+> on crowded images and on rare classes. Picking by a single model's uncertainty was clearly worse than random (−2.3 mAP).
+> The full study, including the negative results, is in [research/](research/README.md).
 
-## Cấu trúc thư mục
+## Requirements
 
-```
-v2/
-├── docs/          tài liệu: PLAN, preregistration, decisions, experiment_log
-│   ├── analysis/  báo cáo phân tích từng giai đoạn (+ figures/, tables/)
-│   └── references/ report tuần 4, research_notes
-├── configs/       mọi tham số (đường dẫn, dữ liệu, split, chấm điểm, models/*.yaml)
-├── data/          đầu vào: raw/ (BDD100K), processed/ (parquet, COCO), splits/
-├── src/hardsel/   package: data · models · scoring · selection · evaluation · utils
-├── scripts/       entry point đánh số theo pipeline; cloud/ = tooling Kaggle (đẩy job, kéo kết quả)
-├── tests/         unit test
-├── envs/          requirements, lock/, setup_envs.ps1
-├── outputs/       mọi thứ do các lần chạy sinh ra: checkpoints/, cache/, models/ …
-│   └── runs/      mỗi lần chạy một thư mục (config, run.log, env.json, metrics.json) + index.csv
-└── third_party/   mã nguồn chính thức YOLOX, D-FINE
-```
-
-Hai thư mục ẩn `.venvs/` (môi trường) và `.cache/uv` (cache cài đặt) không đưa vào git. Trong `outputs/`, git chỉ theo dõi `runs/` (log nhỏ).
-
-| Gói con của `hardsel` | Nội dung |
+| | |
 |---|---|
-| `data` | BDD100K → bảng và COCO, chia split, cache dự đoán thống nhất (`ImageDets`, `PredictionCache`) |
-| `models` | adapter cho từng framework (torchvision, RF-DETR, YOLOX, D-FINE) |
-| `scoring` | gom cụm hộp, căn chỉnh điểm, S_cmt và các baseline một model |
-| `selection` | chọn ảnh theo ngân sách (top-M → DINOv2 k-means), xuất danh sách |
-| `evaluation` | ghép hộp, metric, bootstrap, nhãn khó của v1 |
-| `utils` | config, đường dẫn theo máy, RunContext (log mỗi lần chạy) |
+| Operating system | Windows 10 or 11 (tested). Linux and macOS: the scripts are there, but they have not been tested yet |
+| GPU | An NVIDIA GPU with 4 GB of memory or more is recommended. Without one, scoring runs on the processor (slow) and training is off unless you allow it |
+| Disk | About 1 GB for the app, 5 GB for the model runtime, 1 GB for model weights, plus your images |
+| Tools | [uv](https://docs.astral.sh/uv/getting-started/installation/) and [Node.js](https://nodejs.org) 20 or newer (only to build the web UI once). You do not need to install Python yourself: uv brings Python 3.12 |
 
-## Đã có sẵn (chuyển từ v1)
-
-- **Dữ liệu:** `data/raw/bdd100k` (nhãn bản 2018); `data/processed/{images,boxes,near_duplicates}.parquet`.
-- **Trọng số pretrain:** `outputs/checkpoints/{yolox_m.pth, dfine_m_obj2coco.pth}`. Trọng số torchvision và RF-DETR được tự tải từ nguồn chính thức khi dùng.
-- **Môi trường:** `.venvs/{core, torchvision, rfdetr, yolox, dfine}`. Dựng lại offline bằng lệnh:
+## Quick start
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File envs/setup_envs.ps1 -Name core -FromLock
+git clone https://github.com/nguyendinhphu2004/hardpick.git
+cd hardpick
+.\hardpick.cmd setup
+.\hardpick.cmd start
 ```
 
-## Chạy trên server GPU (Vast.ai, xem `docs/decisions.md` E1)
+On Linux or macOS use `./hardpick setup` and `./hardpick start`.
 
-```bash
-bash scripts/cloud/server.sh check                         # GPU, đĩa, job đang chạy
-bash scripts/cloud/server.sh push-code                     # đẩy code sau mỗi lần sửa
-bash scripts/cloud/server.sh run q1 .venvs/yolox/bin/python scripts/11_predict.py ...   # chạy trong tmux
-bash scripts/cloud/server.sh logs q1                       # xem log console
-bash scripts/cloud/server.sh pull                          # kéo outputs/runs + cache về (server không lưu bền!)
+`setup` installs the app runtime (about 0.4 GB) from pinned, hash-checked lockfiles and builds the web UI. `start` opens the
+app in your browser at http://127.0.0.1:8000.
+
+The model runtime (PyTorch and the detectors, about 5 GB) is installed separately, because it depends on your computer:
+
+- in the app: **Settings → Computer → Runtimes → Install**, or
+- from the terminal: `hardpick setup --ml auto` (picks CUDA 12.6 for an NVIDIA GPU, otherwise the CPU build).
+
+Model weights (about 950 MB) are downloaded from their official sources the first time a step needs them, and checked
+against SHA-256 hashes. `hardpick doctor` shows what is installed.
+
+## How it works
+
+| Step | What happens | Runs on |
+|---|---|---|
+| 1. Import | Reads your image folder, finds unreadable files and near duplicates, and splits off a validation and a test set | CPU |
+| 2. Committee predicts | Faster R-CNN v2, YOLOX-m and D-FINE-M, all pretrained on COCO, detect objects in every image. The three run as one block | GPU |
+| 3. Score | Matches boxes across the three models and scores how much they disagree, per object and per image | CPU |
+| 4. Embeddings | DINOv2 describes every image and object, so the lists can cover different scenes and object types | GPU |
+| 5. Select | Builds the lists: several selection methods, plus random lists of the same size as controls. Lists are locked with a hash before any training | CPU |
+| 6. Labels | You label the chosen list and the test images in your own tool and upload COCO JSON | you |
+| 7. Train | Trains RF-DETR-M on the chosen list and on its random control, with the same settings | GPU |
+| 8. Evaluate | Scores both models on the test images (mAP, AP50, AP75, per class) | GPU |
+
+The selection never looks at labels. Each step writes a manifest with hashes of its inputs and outputs, the code version and
+the device, and a step can be resumed after a crash.
+
+A note on reading the result: one training run on a small test set is noisy. The app says so on the results page; a
+difference of one or two mAP points between the two lists can easily be chance.
+
+## Where things are stored
+
+| What | Where |
+|---|---|
+| Your projects (caches, lists, models, labels) | `workspaces/` in the repository, or the folder given to `hardpick start --data` |
+| Runtimes, model weights, logs | `%LOCALAPPDATA%\HardPick` (Windows), `~/.local/share/hardpick` (Linux), `~/Library/Application Support/HardPick` (macOS) |
+
+Your images stay where they are; a project only stores their paths.
+
+## Model weights and licenses
+
+HardPick's code is under the [Apache License 2.0](LICENSE). The weights it downloads keep their own terms, listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). One needs attention: **D-FINE-M** was pretrained on Objects365, and its
+authors say those checkpoints may be subject to the Objects365 terms. Check them before any commercial use.
+
+## Repository layout
+
+```
+hardpick.cmd, hardpick       launchers: setup, start, doctor, test
+scripts/hardpick.py          what the launchers run
+src/hardsel/                 the method: models, scoring, selection, evaluation; tasks/ holds the pipeline steps
+webapp/backend/              FastAPI server, job runner, pipeline
+webapp/frontend/             React web UI
+configs/                     model configs, weight catalogue, runtimes
+envs/                        runtime inputs and hashed lockfiles
+third_party/                 vendored YOLOX, D-FINE, DINOv2, Faiss e-means (with their licenses)
+research/                    the BDD100K study: plan, preregistration, scripts, analysis
+docs/                        design notes (Vietnamese)
+tests/, webapp/tests/        tests
 ```
 
-Dựng lại môi trường trên server: `bash scripts/cloud/server.sh setup` (gọi `envs/setup_envs.sh`).
+## Development
 
-## Quy ước
+```powershell
+.\hardpick.cmd test                         # the app's test suite, on the app runtime
+cd webapp\frontend; npm run dev             # the UI with hot reload (calls the API on port 8000)
+```
 
-- Mọi lần chạy đều ghi log vào `outputs/runs/`.
-- Tài liệu viết tiếng Việt, code viết tiếng Anh.
-- Job cloud có script trong `scripts/cloud/`, và kết quả được kéo về `outputs/`.
-- Dataset và kernel Kaggle để private. Không đưa ảnh BDD100K lên GitHub. Chỉ tải từ nguồn chính thức.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Acknowledgements
+
+HardPick builds on [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX), [D-FINE](https://github.com/Peterande/D-FINE),
+[torchvision](https://github.com/pytorch/vision), [DINOv2](https://github.com/facebookresearch/dinov2),
+[RF-DETR](https://github.com/roboflow/rf-detr), [Faiss e-means](https://github.com/facebookresearch/faiss) and
+[uv](https://github.com/astral-sh/uv). The study used [BDD100K](https://bdd-data.berkeley.edu/), which is not included in this
+repository.

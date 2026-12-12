@@ -1,0 +1,16 @@
+# Input of the "core" runtime: the web app and the CPU-only steps (import, scoring, selection, labels), no torch.
+# It replaces the former webapp and core venvs.
+fastapi==0.115.14
+uvicorn==0.32.1
+httpx>=0.27
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+pyarrow>=14
+pyyaml>=6
+scikit-learn>=1.4
+pycocotools>=2.0.8
+pillow>=10
+imagehash>=4.3
+tqdm>=4.66
+pytest>=8

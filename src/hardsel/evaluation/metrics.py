@@ -1,4 +1,4 @@
-"""Ranking metrics for "hard images in top-K vs random" (docs/references/tuan-04.md, metrics section).
+"""Ranking metrics for "hard images in top-K vs random" (research/docs/references/tuan-04.md, metrics section).
 
 Tier 1: precision@K, recall@K, lift@K = precision@K / p, normalized lift, random reference.
 Tier 2: AUROC, AUPRC (also reported as AP / p), NDCG@K.

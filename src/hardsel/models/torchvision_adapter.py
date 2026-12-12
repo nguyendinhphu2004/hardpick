@@ -25,6 +25,7 @@ from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
 from torchvision.ops import boxes as box_ops
 
 from .. import NUM_CLASSES
+from .. import device as DV
 from ..utils import get_paths
 
 
@@ -35,7 +36,12 @@ def build_model(cfg: dict, pretrained: bool = True, coco_head: bool = False):
     kw = dict(min_size=int(inp["min_size"]), max_size=int(inp["max_size"]),
               box_score_thresh=float(p.get("box_score_thresh", 0.001)),
               box_detections_per_img=int(p.get("detections_per_img", 300)))
-    if pretrained:
+    if pretrained and cfg["weights"].endswith("COCO_V1"):
+        # the official torchvision COCO weights, taken from the model catalog (SHA-256 checked) instead of torchvision's own cache
+        from .. import model_store
+        model = fasterrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, num_classes=91, **kw)
+        model.load_state_dict(torch.load(model_store.path("frcnn_r50v2_coco"), map_location="cpu", weights_only=True))
+    elif pretrained:
         from torchvision.models.detection import FasterRCNN_ResNet50_FPN_V2_Weights as Wt
         model = fasterrcnn_resnet50_fpn_v2(weights=getattr(Wt, cfg["weights"].split(".")[-1]), **kw)
     else:
@@ -125,7 +131,7 @@ def _collate(batch):
 def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = None,
           train_split: str = "L0", train_ids: list[str] | None = None) -> Path:
     tc, inp = cfg["train"], cfg["input"]
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = DV.pick()
     torch.manual_seed(int(tc.get("seed", 0)))
     paths = get_paths()
     ds = CocoTrainSet(paths["data_processed"] / "coco" / f"{train_split}.json", paths["images"], train_ids)
@@ -141,7 +147,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     epochs = int(tc["epochs"])
     steps = [int(s) for s in tc.get("lr_steps", [int(epochs * 2 / 3), int(epochs * 11 / 12)])]
     sched = torch.optim.lr_scheduler.MultiStepLR(opt, milestones=steps, gamma=0.1)
-    scaler = torch.amp.GradScaler("cuda", enabled=bool(tc.get("amp", True)) and dev.type == "cuda")
+    scaler = DV.grad_scaler(dev, bool(tc.get("amp", True)))
     warmup = int(tc.get("warmup_iters", 500))
     start_epoch, it = 0, 0
     out_dir = Path(out_dir)
@@ -166,7 +172,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
                     g["lr"] = lr * (0.001 + 0.999 * it / warmup) * (0.1 ** sum(ep >= s for s in steps))
             imgs = [i.to(dev, non_blocking=True) for i in imgs]
             tgts = [{k: v.to(dev) for k, v in t.items()} for t in tgts]
-            with torch.autocast("cuda", dtype=torch.float16, enabled=scaler.is_enabled()):
+            with DV.autocast(dev, scaler.is_enabled(), torch.float16):
                 losses = model(imgs, tgts)
                 loss = sum(losses.values())
             if not math.isfinite(loss.item()):
@@ -183,7 +189,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
                          ", ".join(f"{k}={v.item():.3f}" for k, v in losses.items()), opt.param_groups[0]["lr"])
         sched.step()
         rec = {"epoch": ep, "loss": run_loss / max(n, 1), "epoch_s": round(time.time() - t0, 1),
-               "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2) if dev.type == "cuda" else None}
+               "peak_vram_gb": DV.peak_vram_gb(dev)}
         history.append(rec)
         log.info("epoch done: %s", rec)
         torch.save({"model": model.state_dict(), "optimizer": opt.state_dict(), "scheduler": sched.state_dict(),
@@ -200,7 +206,7 @@ class Predictor:
 
     def __init__(self, cfg: dict, checkpoint: str | Path, device: torch.device | None = None,
                  amp: bool = True):
-        self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or DV.pick()
         # checkpoint "coco" (v2 committee): official torchvision COCO weights, 91-class head, no finetune;
         # the class vector is mapped to the project taxonomy in predict_batch (common.COCO91_FOR_PROJECT).
         self.coco = str(checkpoint) == "coco"
@@ -212,14 +218,14 @@ class Predictor:
             self.model.load_state_dict(ck["model"])
         self.model.to(self.device).eval()
         self.model.transform.min_size = (int(cfg["input"]["min_size"]),)
-        self.amp = amp and self.device.type == "cuda"
+        self.amp = DV.amp_ok(self.device, amp)
         p = cfg["predict"]
         self.t_low, self.top_n = float(p.get("t_low", 0.05)), int(p.get("top_n", 300))
 
     @torch.no_grad()
     def predict_batch(self, imgs: list[torch.Tensor]) -> list[dict]:
         x = [i.to(self.device, non_blocking=True).float().div_(255) for i in imgs]
-        with torch.autocast("cuda", dtype=torch.float16, enabled=self.amp):
+        with DV.autocast(self.device, self.amp, torch.float16):
             outs = self.model(x)
         probs = self.model.roi_heads._last_probs
         res = []

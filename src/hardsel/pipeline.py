@@ -1,6 +1,6 @@
 """Shared I/O for the scoring / labelling / evaluation scripts (P4+): caches, calibration, GT.
 
-Everything here only READS the prediction caches written by scripts/11_predict.py and the processed
+Everything here only READS the prediction caches written by research/scripts/11_predict.py and the processed
 GT tables; nothing calls a detector.
 """
 from __future__ import annotations

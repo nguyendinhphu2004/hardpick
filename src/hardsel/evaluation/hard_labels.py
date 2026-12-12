@@ -1,8 +1,8 @@
-"""Definitions of "hard" images (docs/references/tuan-04.md, "Định nghĩa ca khó").
+"""Definitions of "hard" images (research/docs/references/tuan-04.md, "Định nghĩa ca khó").
 
 H_ref   (primary)  reference detector R (outside the committee, trained on R_train) misses >= 1
                    valid GT at its F1-optimal threshold. Ladder if base rate p > 20%:
-                   >=1 FN -> >=2 FN -> top decile of FN. Rule fixed in docs/preregistration.md.
+                   >=1 FN -> >=2 FN -> top decile of FN. Rule fixed in research/docs/preregistration.md.
 H_struct (secondary, model-free)  rare class present / night + bad weather / densest decile.
 W_i, H_any, H_maj, H_all (E2b)   number of committee members that miss >= 1 valid GT.
 GT is used here only, never by the selector.

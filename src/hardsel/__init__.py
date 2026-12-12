@@ -1,6 +1,6 @@
 """hardsel: hard-image selection on BDD100K by detector-committee disagreement (v2: pretrained committee).
 
-Sub-packages (pipeline order, see docs/PLAN.md):
+Sub-packages (pipeline order, see research/docs/PLAN.md):
     utils       config loading, machine paths, run context (logging, env info, run index)
     data        BDD100K -> tables / COCO, splits, unified prediction cache (ImageDets, PredictionCache)
     models      per-framework adapters (train / Predictor -> cache); COCO -> project class mapping

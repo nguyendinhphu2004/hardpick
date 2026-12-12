@@ -32,6 +32,7 @@ from torch.utils.data import DataLoader, Dataset
 from torchvision.ops import batched_nms
 
 from .. import NUM_CLASSES
+from .. import device as DV
 from ..utils import get_paths
 from .common import H, W
 
@@ -54,14 +55,9 @@ def build_model(cfg: dict, num_classes: int = NUM_CLASSES):
 
 
 def pretrained_path() -> Path:
-    """Official COCO checkpoint, downloaded once into outputs/checkpoints/ (GitHub release of YOLOX)."""
-    p = get_paths()["artifacts"] / "checkpoints" / "yolox_m.pth"
-    if not p.exists():
-        p.parent.mkdir(parents=True, exist_ok=True)
-        tmp = p.with_suffix(".part")
-        urllib.request.urlretrieve(WEIGHTS_URL, tmp)
-        tmp.rename(p)
-    return p
+    """Official COCO checkpoint (YOLOX GitHub release), verified by SHA-256 through the model catalog."""
+    from .. import model_store
+    return model_store.path("yolox_m_coco")
 
 
 def load_pretrained(model, log) -> None:
@@ -193,7 +189,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     from .common import split_image_ids
 
     tc = cfg["train"]
-    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    dev = DV.pick()
     seed = int(tc.get("seed", 0))
     random.seed(seed)
     np.random.seed(seed)
@@ -204,7 +200,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     bs = int(tc["batch_size"])
     accum = int(tc.get("grad_accum", 1))
     dl = DataLoader(ds, batch_size=bs, shuffle=True, num_workers=int(tc.get("num_workers", 4)),
-                    collate_fn=_collate, drop_last=True, persistent_workers=True, pin_memory=dev.type == "cuda")
+                    collate_fn=_collate, drop_last=True, persistent_workers=True, pin_memory=DV.pin_memory(dev))
     model = build_model(cfg)
     load_pretrained(model, log)
     model.to(dev).train()
@@ -227,7 +223,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
             return lr * min_ratio
         return lr * min_ratio + 0.5 * lr * (1 - min_ratio) * (1 + math.cos(math.pi * t))
 
-    scaler = torch.amp.GradScaler("cuda", enabled=bool(tc.get("amp", True)) and dev.type == "cuda")
+    scaler = DV.grad_scaler(dev, bool(tc.get("amp", True)))
     ema = ModelEMA(model, float(tc.get("ema_decay", 0.9998)))
     widths = [int(w) for w in tc.get("multiscale_widths", [int(cfg["input"]["resolution"])])]
     max_obj = int(tc.get("max_objects", 120))
@@ -248,8 +244,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
     log.info("yolox train: %d images, bs=%d x accum %d, lr=%.5f, epochs=%d (warmup %d, no-aug/L1 last %d), "
              "widths=%s, amp=%s, %d iters/epoch", len(ds), bs, accum, lr, epochs, warm, no_aug, widths,
              scaler.is_enabled(), iters_ep)
-    if dev.type == "cuda":
-        torch.cuda.reset_peak_memory_stats()
+    DV.reset_peak(dev)
     for ep in range(start_ep, epochs):
         last_phase = ep >= epochs - no_aug
         model.head.use_l1 = last_phase
@@ -261,7 +256,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
             width = random.choice(widths) if not last_phase else int(cfg["input"]["resolution"])
             x, r = to_input(imgs.to(dev, non_blocking=True).float(), width)
             tgt = _targets(tg, r, max_obj, dev)
-            with torch.autocast("cuda", dtype=torch.float16, enabled=scaler.is_enabled()):
+            with DV.autocast(dev, scaler.is_enabled(), torch.float16):
                 out = model(x, tgt)
             loss = out["total_loss"]
             if not math.isfinite(loss.item()):
@@ -284,8 +279,7 @@ def train(cfg: dict, data_dir: Path, out_dir: Path, log, resume: str | None = No
                          ep, it, loss.item(), float(out["iou_loss"]), float(out["conf_loss"]),
                          float(out["cls_loss"]), float(out["l1_loss"]), float(out["num_fg"]), lr_at(it), width)
         rec = {"epoch": ep, "loss": run / max(n, 1), "epoch_s": round(time.time() - t0, 1),
-               "lr": lr_at(it), "peak_vram_gb": round(torch.cuda.max_memory_allocated() / 2**30, 2)
-               if dev.type == "cuda" else None}
+               "lr": lr_at(it), "peak_vram_gb": DV.peak_vram_gb(dev)}
         if (ep + 1) % eval_every == 0 or ep == epochs - 1:
             ev = _evaluate(ema.ema, cfg, val_ids, log)
             rec.update({f"val_{k}": v for k, v in ev.items()})
@@ -312,7 +306,7 @@ class Predictor:
 
     def __init__(self, cfg: dict, checkpoint: str | Path | None = None, device: torch.device | None = None,
                  amp: bool = True, model=None):
-        self.device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device = device or DV.pick()
         # checkpoint "coco" (v2 committee): official yolox_m.pth with its 80-class head, no finetune; class
         # vectors are mapped to the project taxonomy in predict_batch (common.COCO80_FOR_PROJECT).
         self.coco = model is None and str(checkpoint) == "coco"
@@ -326,7 +320,7 @@ class Predictor:
             model.load_state_dict(ck["model"])
             model.to(self.device)
         self.model = model
-        self.amp = amp and self.device.type == "cuda"
+        self.amp = DV.amp_ok(self.device, amp)
         p = cfg["predict"]
         self.width = int(cfg["input"]["resolution"])
         self.t_low, self.top_n = float(p.get("t_low", 0.05)), int(p.get("top_n", 300))
@@ -338,7 +332,7 @@ class Predictor:
         self.model.eval()
         x = torch.stack(imgs).to(self.device, non_blocking=True).float().flip(1)  # RGB -> BGR
         x, r = to_input(x, self.width)
-        with torch.autocast("cuda", dtype=torch.float16, enabled=self.amp):
+        with DV.autocast(self.device, self.amp, torch.float16):
             out = self.model(x)
         out = out.float()
         if was_training:

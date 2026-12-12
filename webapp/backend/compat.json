@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "_doc": "Thresholds for choosing the device (docs/DESKTOP_ARCHITECTURE.md 3.2). Shipped with each app version; change here, not in code.",
+  "probe_runtime": "rfdetr",
+  "min_compute": "5.0",
+  "min_vram_gb": 2.0,
+  "train_min_vram_gb": 3.5,
+  "train_comfort_vram_gb": 8.0,
+  "min_ram_gb": 8.0
+}

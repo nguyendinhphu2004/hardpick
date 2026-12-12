@@ -1,0 +1,5 @@
+A,B,metric,A_value,B_value,delta,ci_low,ci_high,boot_sd,p,seeds_above,seeds_below,n_seeds,p_holm,verdict
+OBJ-CMT,RND,mAP,28.72,27.55,1.162,0.689,1.713,0.248,0.001998001998001998,True,False,2,0.007992007992007992,tốt hơn
+CMT-N,RND,mAP,27.12,27.55,-0.439,-1.147,-0.187,0.241,0.001998001998001998,False,True,2,0.007992007992007992,không phân biệt được
+DIV-CMT-H,RND,mAP,27.48,27.55,-0.072,-0.846,0.169,0.252,0.47352647352647353,False,True,2,0.47352647352647353,không phân biệt được
+DIV-CMT-S,RND,mAP,28.15,27.55,0.597,-0.166,0.839,0.251,0.11988011988011989,True,False,2,0.23976023976023977,không phân biệt được

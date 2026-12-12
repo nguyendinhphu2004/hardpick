@@ -2,17 +2,17 @@
 # auto-detected when unset (see hardsel.utils.paths). Relative paths are relative to project root.
 local:
   root: .
-  data_raw: data/raw/bdd100k          # images/100k/{train,val,test}/*.jpg + labels/100k/{train,val,test}/*.json
-  images: data/raw/bdd100k/images/100k
-  labels: data/raw/bdd100k/labels/100k   # official 2018 per-image JSON (decision D6)
-  data_processed: data/processed
-  splits: data/splits
-  artifacts: outputs                 # key name kept from v1; everything a run produces (checkpoints, cache, models)
-  runs: outputs/runs
-  analysis: docs/analysis
+  data_raw: research/data/raw/bdd100k          # images/100k/{train,val,test}/*.jpg + labels/100k/{train,val,test}/*.json
+  images: research/data/raw/bdd100k/images/100k
+  labels: research/data/raw/bdd100k/labels/100k   # official 2018 per-image JSON (decision D6)
+  data_processed: research/data/processed
+  splits: research/data/splits
+  artifacts: research/outputs        # key name kept from v1; everything a run produces (checkpoints, cache, models)
+  runs: research/outputs/runs
+  analysis: research/analysis
 
 # Kaggle mount points differ between kernel generations (/kaggle/input/<slug> or
-# /kaggle/input/datasets/<user>/<slug>): scripts/cloud/kaggle/bootstrap.py discovers them and exports
+# /kaggle/input/datasets/<user>/<slug>): research/scripts/cloud/kaggle/bootstrap.py discovers them and exports
 # HARDSEL_PATH_IMAGES / _DATA_PROCESSED / _SPLITS, which override the defaults below.
 kaggle:
   root: /kaggle/working/hardsel        # code dataset is copied here by the kernel bootstrap

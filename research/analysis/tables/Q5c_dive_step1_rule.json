@@ -1,0 +1,13 @@
+{
+  "overlap_e_vs_div": 0.1883,
+  "overlap_lloyd_s1_vs_s0": 0.1733,
+  "singletons_e": 1531,
+  "singletons_lloyd_s0": 1529,
+  "mse_e": 0.21619,
+  "mse_lloyd_s0": 0.22675,
+  "mse_seed_gap": 1e-05,
+  "cond1_list_differs": false,
+  "cond2_structure_differs": true,
+  "propose_step2": false,
+  "lloyd_s0_reproduces_locked_div": false
+}

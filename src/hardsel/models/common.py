@@ -42,7 +42,7 @@ def load_model_cfg(path: str | Path, overrides: list[str] | None = None) -> dict
 
 
 def split_image_ids(split: str, limit: int | None = None, seed: int = 0) -> list[str]:
-    """Image ids of a project split (data/splits/<split>.txt); ``limit`` takes a seeded random subset."""
+    """Image ids of a project split (research/data/splits/<split>.txt); ``limit`` takes a seeded random subset."""
     ids = (get_paths()["splits"] / f"{split}.txt").read_text(encoding="utf-8").split()
     if limit and limit < len(ids):
         rng = np.random.default_rng(seed)
@@ -80,7 +80,7 @@ def build_roboflow_layout(out_dir: Path, train_split: str, val_split: str,
                           seed: int = 0, train_ids: list[str] | None = None) -> Path:
     """Write <out_dir>/{train,valid,test}/_annotations.coco.json (no image copies: absolute paths).
 
-    The project COCO files (data/processed/coco/<split>.json) stay the single source of truth.
+    The project COCO files (research/data/processed/coco/<split>.json) stay the single source of truth.
     'test' is a copy of 'valid' because rfdetr evaluates on it at the end of training.
     """
     paths = get_paths()
@@ -116,7 +116,7 @@ def select_per_query(boxes: np.ndarray, probs: np.ndarray, t_low: float, top_n: 
 
 
 # ------------------------------------------------------------------ COCO-pretrained committee (v2)
-# Project class k <- COCO class (docs/PLAN.md 3.2). rider has no COCO counterpart (-1 -> probability 0);
+# Project class k <- COCO class (research/docs/PLAN.md 3.2). rider has no COCO counterpart (-1 -> probability 0);
 # traffic sign is only partly covered by "stop sign".
 #   COCO80  : contiguous 0..79 order (YOLOX, D-FINE heads)
 #   COCO91  : torchvision category ids minus 1 (its softmax without the background column, 90 columns)
