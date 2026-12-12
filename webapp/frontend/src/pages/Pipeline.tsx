@@ -191,7 +191,7 @@ function Detail({ row: s, budget, setBudget, epochs, setEpochs, onReset, onClose
       {tr && !active && tr.has_models && (
         <Sec>
           <div className="pl-note">Starting over removes the trained models and their evaluation (the labels stay). It is also needed before changing the labels or the chosen images.</div>
-          {sure ? <div style={{ display: 'flex', gap: 8 }}><button type="button" className="btn sm" onClick={() => { setSure(false); onReset() }}>Yes, remove the models</button><button type="button" className="btn sm" onClick={() => setSure(false)}>Keep them</button></div>
+          {sure ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><button type="button" className="btn sm" style={{ flex: '1 1 auto' }} onClick={() => { setSure(false); onReset() }}>Yes, remove the models</button><button type="button" className="btn sm" style={{ flex: '1 1 auto' }} onClick={() => setSure(false)}>Keep them</button></div>
             : <button type="button" className="btn sm" onClick={() => setSure(true)}>Remove trained models…</button>}
         </Sec>
       )}
