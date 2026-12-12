@@ -583,3 +583,44 @@ license Apache-2.0; README tiếng Anh, kèm bản tiếng Việt.
 **Sự cố:** khi dời thư mục, script đổi đường dẫn đã sửa cả `config.yaml` của các run cũ. Lệnh khôi phục từ git sau đó ghi đè
 54 file này thành file rỗng, vì chúng chưa từng có trong git. Danh sách nằm ở `research/outputs/runs/CONFIG_YAML_LOST.md`.
 Các file khác của mỗi run còn nguyên, và không có phân tích nào đọc `config.yaml`.
+
+## Rà soát an toàn và bảo mật (2026-12-12, sau khi repo `hardpick` công khai)
+
+**Lịch sử git:** đã quét 11 commit trên mọi nhánh, gồm cả `yusei-optimal`.
+- Không có token, khóa API, mật khẩu, khóa riêng, file `.env`, `kaggle.json` hay `configs/server.env`.
+- Không có đường dẫn cá nhân, IP hay email thật; email commit đều là địa chỉ noreply của GitHub.
+- Không có ảnh, nhãn BDD hay trọng số model. Ảnh duy nhất là `dog.jpg` mẫu của YOLOX.
+- Các file `env.json` của run trên nhánh `yusei-optimal` chỉ có tên máy container và phiên bản gói.
+
+**Lỗ hổng đã sửa:** server không kiểm tra `Host` và `Origin`. Thử bằng `curl` trên server đang chạy cho thấy:
+- một trang web dùng DNS rebinding đọc được toàn bộ API, gồm cả ảnh của người dùng;
+- một trang web bất kỳ gửi được lệnh POST không có thân, như xóa dự án hay chạy job.
+
+Giờ middleware `_only_local_pages` trong `webapp/backend/app.py`:
+- chỉ nhận `Host` là `127.0.0.1`, `localhost` hoặc `[::1]`;
+- từ chối mọi lệnh thay đổi dữ liệu có `Origin` lạ hoặc `Sec-Fetch-Site: cross-site`.
+
+Thử lại sau khi sửa: hai kiểu tấn công trên đều nhận 403, còn giao diện của app vẫn chạy bình thường. Test nằm ở
+`webapp/tests/test_security.py`. Test client dùng `HARDPICK_ALLOWED_HOSTS=testserver`.
+
+**Các điểm khác đã kiểm, không cần sửa:**
+- Ảnh chỉ được phục vụ theo id có trong bảng pool. Giao diện tĩnh không phục vụ file nào ngoài `dist`. Tên file nhãn tải lên
+  được làm sạch và có giới hạn 300 MB.
+- Không có `shell=True`, `eval`, giải nén archive hay `yaml.load` không an toàn.
+- Hàm `torch.load(weights_only=False)` chỉ đọc trọng số đã kiểm SHA-256 hoặc checkpoint do chính app train ra.
+
+**Còn lại:**
+- `npm audit` báo `react-router-dom` 6.x có 4 lỗ hổng (1 mức high). Các lỗi này nhắm tới open redirect, SSR và ReDoS; với một
+  SPA chạy cục bộ thì rủi ro thấp. Bản sửa là 7.18.7, phải lên một phiên bản lớn.
+- GitHub chưa bật secret scanning, push protection hay Dependabot alerts.
+
+Thêm `SECURITY.md`: hướng dẫn báo lỗi riêng tư và mô tả cách app bảo vệ máy người dùng.
+
+## README có ảnh, và lỗi "Out of date" sau khi dời thư mục (2026-12-12)
+
+- Thêm ảnh promo `docs/images/hardpick-banner.png` và 3 ảnh chụp giao diện ở chế độ tối (Selection center, Run pipeline,
+  Model committee) vào `README.md` và `README.vi.md`. Không dùng ảnh trang Review vì trang đó hiện ảnh BDD100K.
+- Lỗi: sau khi dời thư mục, các dự án đã chạy xong báo "1 of 8 steps done". Script đổi đường dẫn đã sửa một dòng chú thích
+  trong `configs/models/c1_frcnn.yaml`. Dấu vân tay đầu vào của bước Committee lấy hash của nguyên file cấu hình, nên mọi bước
+  sau bị coi là cũ. File đã được trả về đúng nội dung cũ.
+- Lưu ý: sửa bất kỳ ký tự nào trong ba file cấu hình ủy ban, kể cả chú thích, đều làm mọi dự án cũ bị coi là cũ.

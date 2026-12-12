@@ -1,4 +1,14 @@
-# HardPick
+<p align="center">
+  <img src="docs/images/hardpick-banner.png" alt="HardPick: chọn đúng những ảnh đáng gán nhãn" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-E8804A"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB">
+  <img alt="Windows tested" src="https://img.shields.io/badge/tested%20on-Windows-0078D4">
+  <img alt="Runs locally" src="https://img.shields.io/badge/runs-locally-2E7D32">
+</p>
+
 
 **Chọn đúng những ảnh đáng gán nhãn.** HardPick cho ba detector pretrain xem một thư mục ảnh chưa có nhãn, tìm những ảnh mà
 ba model bất đồng nhiều, rồi lập một danh sách ngắn để bạn gán nhãn. Sau đó nó train một detector trên danh sách đó và trên
@@ -14,6 +24,22 @@ một danh sách ngẫu nhiên cùng cỡ, để bạn thấy việc chọn có 
 > ngẫu nhiên 0,4 mAP, nằm trong mức nhiễu. Lợi thế lớn hơn khi ngân sách nhỏ (+1,7 mAP ở 2.500 ảnh), ở ảnh đông vật thể và ở
 > lớp hiếm. Chọn theo độ bất định của một model thì kém hẳn random (−2,3 mAP). Toàn bộ nghiên cứu, kể cả kết quả âm, ở
 > [research/](research/README.md).
+
+## Ảnh giao diện
+
+**Selection center.** Mức khó của từng ảnh với ủy ban, và từng cách chọn ảnh so với chọn ngẫu nhiên.
+
+![Selection center](docs/images/screen-overview.png)
+
+**Run pipeline.** Tám bước từ nhập thư mục ảnh đến đánh giá, kèm trạng thái và log của từng bước.
+
+![Run pipeline](docs/images/screen-pipeline.png)
+
+**Model committee.** Ba detector, cách lớp của chúng ánh xạ sang lớp của bạn, và cách tính điểm khó.
+
+![Model committee](docs/images/screen-committee.png)
+
+Ảnh chụp lấy từ dự án demo BDD100K và một dự án thử 200 ảnh. Ảnh BDD100K không nằm trong repo này.
 
 ## Yêu cầu
 

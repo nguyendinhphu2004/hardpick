@@ -31,6 +31,35 @@ import real as R
 import mock as MK
 
 app = FastAPI(title="HardPick API", version="0.4.0")
+
+
+# ---------------------------------------------------------------------------------------------- only this computer's own pages
+# The server listens on 127.0.0.1, but any web page open in the same browser can still send it requests. Two checks stop that:
+#  - Host: a page that rebinds its own domain to 127.0.0.1 (DNS rebinding) arrives with its domain as Host, so only local names pass.
+#  - Origin / Sec-Fetch-Site: a request that changes something must come from HardPick's own page, not from another site.
+_LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1"} | {h.strip().lower() for h in os.environ.get("HARDPICK_ALLOWED_HOSTS", "").split(",") if h.strip()}
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _host_only(v: str) -> str:
+    v = v.strip().lower()
+    if v.startswith("["):  # [::1]:8000
+        return v[: v.find("]") + 1]
+    return v.rsplit(":", 1)[0] if v.count(":") == 1 else v
+
+
+@app.middleware("http")
+async def _only_local_pages(request: Request, call_next):
+    host = _host_only(request.headers.get("host", ""))
+    if host not in _LOCAL_HOSTS:
+        return JSONResponse({"detail": "HardPick only answers pages opened from this computer (127.0.0.1 or localhost)."}, status_code=403)
+    if request.method not in _SAFE_METHODS:
+        origin = request.headers.get("origin")
+        if origin is not None and (origin == "null" or _host_only(origin.split("://", 1)[-1].split("/", 1)[0]) not in _LOCAL_HOSTS):
+            return JSONResponse({"detail": "Refused: this request came from another website."}, status_code=403)
+        if request.headers.get("sec-fetch-site") == "cross-site":
+            return JSONResponse({"detail": "Refused: this request came from another website."}, status_code=403)
+    return await call_next(request)
 PL.recover_all()  # jobs that were running when the server stopped
 
 
