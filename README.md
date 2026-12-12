@@ -20,10 +20,19 @@ detector on your list and on a random list of the same size, so you can see whet
 - A web UI walks you through eight steps, from importing a folder to comparing the two trained models.
 - No labels are needed to choose the images. Labels are only used to train and to measure.
 
-> **What to expect.** On BDD100K (70,000 dashcam images, budget of 10,000), choosing by committee disagreement beat random
-> selection by only 0.4 mAP, which is within the noise. The gain was larger with smaller budgets (+1.7 mAP at 2,500 images),
-> on crowded images and on rare classes. Picking by a single model's uncertainty was clearly worse than random (−2.3 mAP).
-> The full study, including the negative results, is in [research/](research/README.md).
+> **What to expect.** On BDD100K (70,000 dashcam images) we ran 12 ways of choosing 10,000 images, two of them random, and
+> trained RF-DETR-M on each list. The best was object-concept coverage, then hard: 28.72 mAP, +1.16 over random
+> [+0.69, +1.71], but it is exploratory (designed after the main results, with more boxes per image) and still needs a
+> confirmation run. The main pre-registered method, disagreement then diverse, gained only +0.43, within the noise.
+> Picking by a single model's uncertainty was clearly worse than random (−2.30). The full study, including the negative
+> results, is in [research/](research/README.md).
+
+## Video
+
+A three-minute tour: the idea, installing, one project from a folder of images to the comparison, and the BDD100K results.
+Vietnamese voice-over with subtitles.
+
+[![HardPick, a three-minute tour](docs/images/video-thumb.jpg)](https://hardpick.vercel.app/#video)
 
 ## Screenshots
 

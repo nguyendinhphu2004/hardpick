@@ -20,10 +20,18 @@ một danh sách ngẫu nhiên cùng cỡ, để bạn thấy việc chọn có 
 - Giao diện web dẫn qua tám bước, từ nhập thư mục ảnh đến so hai model đã train.
 - Không cần nhãn để chọn ảnh. Nhãn chỉ dùng để train và đo.
 
-> **Nên kỳ vọng gì.** Trên BDD100K (70.000 ảnh dashcam, ngân sách 10.000 ảnh), chọn theo độ bất đồng của ủy ban chỉ hơn chọn
-> ngẫu nhiên 0,4 mAP, nằm trong mức nhiễu. Lợi thế lớn hơn khi ngân sách nhỏ (+1,7 mAP ở 2.500 ảnh), ở ảnh đông vật thể và ở
-> lớp hiếm. Chọn theo độ bất định của một model thì kém hẳn random (−2,3 mAP). Toàn bộ nghiên cứu, kể cả kết quả âm, ở
+> **Nên kỳ vọng gì.** Trên BDD100K (70.000 ảnh dashcam), nghiên cứu chạy 12 cách chọn 10.000 ảnh, trong đó 2 cách ngẫu nhiên,
+> rồi train RF-DETR-M trên từng danh sách. Cao nhất là phủ theo concept vật thể rồi chọn khó (OBJ-CMT): 28,72 mAP, hơn ngẫu nhiên
+> 1,16 điểm [+0,69; +1,71]. Đây là hướng thăm dò (thiết kế sau khi có kết quả chính, danh sách có nhiều box mỗi ảnh hơn), nên
+> cần một lần chạy xác nhận. Phương pháp chính đã đăng ký trước, chọn khó rồi đa dạng, chỉ hơn 0,43 điểm, nằm trong mức nhiễu.
+> Chọn theo độ bất định của một model thì kém hẳn ngẫu nhiên (−2,30). Toàn bộ nghiên cứu, kể cả kết quả âm, ở
 > [research/](research/README.md).
+
+## Video
+
+Video ba phút: ý tưởng, cách cài, một project từ thư mục ảnh đến bước so sánh, và kết quả trên BDD100K. Lồng tiếng Việt, có phụ đề.
+
+[![HardPick, video giới thiệu ba phút](docs/images/video-thumb.jpg)](https://hardpick.vercel.app/#video)
 
 ## Ảnh giao diện
 
