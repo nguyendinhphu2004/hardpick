@@ -13,7 +13,7 @@ export type Project = {
   select?: { budget: number }
   stats: { pool_total: number; available: number; labeled: number; best_model: { name: string; map: number } | null }
 }
-type State = { projects: Project[]; current: string | null; demo_id: string; mock_id: string }
+type State = { projects: Project[]; current: string | null; demo_id: string; mock_id: string; kept_folder?: string | null }
 
 /** One place for the lifecycle: label, what is going on, and the step that ends it. */
 export const STAGES: Record<Stage, { label: string; tone: 'gray' | 'orange' | 'blue' | 'teal' | 'green'; doing: string; next: string }> = {

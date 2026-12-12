@@ -16,7 +16,7 @@ const PROBLEM: Record<string, string> = { crowd: 'crowd boxes skipped', clipped:
 export default function ProjectLabeling({ data, reload }: { data: Data; reload: () => void }) {
   const { current } = useProjects()
   const pid = current?.id
-  const [list, setList] = useState(data.rows.find((r) => r.list.startsWith('obj-cmt'))?.list ?? data.rows[0]?.list ?? '')
+  const [list, setList] = useState(data.rows.find((r) => r.list.startsWith('obj-cmt'))?.list ?? data.rows.find((r) => r.list !== data.control)?.list ?? '')
   const [prefill, setPrefill] = useState(true)
   const [kind, setKind] = useState<'import' | 'simulate'>('import')
   const [file, setFile] = useState<File | null>(null)
@@ -89,9 +89,9 @@ export default function ProjectLabeling({ data, reload }: { data: Data; reload: 
             <thead><tr><th /><th>Method</th><th>List</th><th className="r">Images</th><th className="r">Objects the models agree on</th><th>SHA-256</th></tr></thead>
             <tbody>
               {data.rows.map((r) => (
-                <tr key={r.list} onClick={() => setList(r.list)} style={{ cursor: 'pointer' }}>
-                  <td><input type="radio" name="list" checked={r.list === list} onChange={() => setList(r.list)} aria-label={`Choose ${r.name}`} /></td>
-                  <td style={{ fontWeight: 600 }}>{r.name}</td>
+                <tr key={r.list} onClick={r.list === data.control ? undefined : () => setList(r.list)} style={{ cursor: r.list === data.control ? 'default' : 'pointer' }}>
+                  <td><input type="radio" name="list" checked={r.list === list} disabled={r.list === data.control} onChange={() => setList(r.list)} aria-label={`Choose ${r.name}`} /></td>
+                  <td style={{ fontWeight: 600 }}>{r.name}{r.list === data.control && <span className="tag" style={{ marginLeft: 8 }} title="Labeled with every choice: each list is compared with it">control</span>}</td>
                   <td><code style={{ fontSize: 12.5 }}>{r.list}</code></td>
                   <td className="r">{fmt(r.images)}{r.removed ? <span className="muted"> (−{r.removed})</span> : null}</td>
                   <td className="r">{fmt(r.boxes)}</td>

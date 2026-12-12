@@ -113,7 +113,10 @@ def main(argv: list[str] | None = None) -> int:
             raise RuntimeError("object embeddings and object table do not match: run the embedding stage again")
         concept, tab = concepts_per_class(oemb, keys["label"].to_numpy(), seed=args.seed)
         D = concept_difficulty(concept, keys["u"].to_numpy())
-        img_concepts = {i: v.to_numpy() for i, v in pd.Series(concept).groupby(keys["image_id"].to_numpy())}
+        # every pool image is a candidate: one without objects is never picked for cover, but it fills the list when too few images
+        # have objects, so this list has the same size as the others (and as its random control)
+        img_concepts = {i: np.zeros(0, dtype=np.int64) for i in ids}
+        img_concepts.update({i: v.to_numpy() for i, v in pd.Series(concept, dtype=np.int64).groupby(keys["image_id"].to_numpy())})
         sel, info = select_concept_cover(img_concepts, D, B, neighbours=nb)
         lists[f"obj-cmt_{B}"] = sel
         params[f"obj-cmt_{B}"] = {"concepts": info["n_concepts"], "images_for_full_cover": info["images_for_full_cover"], "objects": int(len(oemb))}

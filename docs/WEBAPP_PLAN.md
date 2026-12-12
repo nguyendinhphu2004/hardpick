@@ -624,3 +624,27 @@ Thêm `SECURITY.md`: hướng dẫn báo lỗi riêng tư và mô tả cách app
   trong `configs/models/c1_frcnn.yaml`. Dấu vân tay đầu vào của bước Committee lấy hash của nguyên file cấu hình, nên mọi bước
   sau bị coi là cũ. File đã được trả về đúng nội dung cũ.
 - Lưu ý: sửa bất kỳ ký tự nào trong ba file cấu hình ủy ban, kể cả chú thích, đều làm mọi dự án cũ bị coi là cũ.
+
+## Rà soát lần 2: trường hợp biên và logic (2026-12-12)
+
+Cách kiểm tra: mở mọi trang của 5 dự án (giao diện tối, sáng, rộng 1024/1280/1440 px và 390 px), gửi khoảng 100 yêu cầu API sai
+(kiểu dữ liệu sai, id lạ, đường dẫn leo thư mục, file nhãn hỏng) tới một server riêng với dữ liệu tạm, rồi chạy cả 8 bước trên GPU
+cho một thư mục ảnh khó: tên tiếng Việt, đường dẫn có dấu cách, ảnh hỏng, ảnh rỗng, ảnh 1×1, ảnh xoay EXIF, ảnh xám, ảnh có kênh alpha,
+ảnh panorama, file trùng, webp, và ảnh mà ủy ban không thấy vật thể nào.
+
+Lỗi đã sửa (mỗi lỗi có test):
+- Xoá dự án chỉ gỡ khỏi danh sách nhưng hộp thoại báo đã xoá dữ liệu. Tạo lại dự án cùng tên thì dùng lại thư mục cũ (job, điểm, danh sách).
+  Nay xoá thư mục làm việc nằm trong vùng dữ liệu của app; thư mục mở từ nơi khác chỉ được gỡ khỏi danh sách; từ chối xoá khi có bước đang chạy;
+  id mới không bao giờ trùng một thư mục còn trên đĩa.
+- Thư mục nhỏ có thể ra tập validation rỗng (48 ảnh ở 5 %: khoảng 1 lần trong 12), và người dùng chỉ biết ở bước train, khi đã không import lại được.
+  Nay nếu tập test hoặc validation rỗng thì nhóm ảnh gần ngưỡng nhất được chuyển vào. Thư mục đã có đủ hai tập thì chia y như cũ.
+- Khi ủy ban không thấy vật thể nào: bước Score, bước Select (object concepts) và trang Review bị lỗi. Đã sửa cả ba.
+- Danh sách object-concept có thể ngắn hơn budget khi ít ảnh có vật thể, nên không còn so sánh công bằng với nhóm random. Nay luôn đủ budget.
+- Được chọn chính danh sách random `rnd-s0` làm danh sách cần gán nhãn, tức tự so với chính nó. Nay bị từ chối; giao diện ghi "control".
+- Lỗi 500: tạo dự án với kiểu sai; `classes` là chuỗi bị tách thành từng chữ cái; `/api/crop` với nan, inf, size 0 hoặc ô ngoài ảnh;
+  file COCO có id dạng list hoặc object. Đường dẫn `/api/...` không tồn tại nay trả 404 thay vì trang HTML.
+- Giao diện: trang bị khoá không còn gọi API trước khi biết trạng thái các bước; dự án demo không gọi `/stages`; thẻ ảnh BDD không hiện
+  "undefined"; mAP nhỏ hiện 2 chữ số thập phân để hiệu số khớp với hai con số.
+
+Còn để lại: trang Object concepts khi không có vật thể vẫn ghi một lỗi 409 vào console (trang hiện đúng thông báo); thanh trên cùng
+bị cắt nút đổi giao diện ở màn hình 390 px.

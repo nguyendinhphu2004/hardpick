@@ -49,6 +49,8 @@ def to_dets(df: pd.DataFrame, ids: list[str]) -> dict[str, ImageDets]:
     out = {i: ImageDets.empty() for i in ids}
     df = df.sort_values("image_id", kind="stable")
     keys = df["image_id"].to_numpy()
+    if not len(keys):  # the member found nothing in any image (a folder of plain scenes): every image keeps no boxes
+        return out
     b = df[["x1", "y1", "x2", "y2"]].to_numpy(np.float32)
     s = df["score"].to_numpy(np.float32)
     lab = df["label"].to_numpy(np.int64)

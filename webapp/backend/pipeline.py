@@ -350,6 +350,8 @@ def _labels_params(p, ws, params) -> dict:
     lists = json.loads(mf.read_text(encoding="utf-8"))["lists"] if mf.exists() else {}
     if name not in lists:
         raise Refused("Choose one of the locked lists.")
+    if name.startswith("rnd-"):  # a random list compared with the random control says nothing about any method
+        raise Refused("A random list is the control, not a method: choose the list of a selection method.")
     if LB.control_list(name) not in lists:
         raise Refused(f"The random control list {LB.control_list(name)} is missing: select again.")
     return {"source": src, "path": str(path), "list": name}

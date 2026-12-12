@@ -11,8 +11,10 @@ type Res = {
 }
 type Data = { arms: Record<string, Arm>; results: Res | null; gt: { V: [number, number]; T: [number, number] } }
 
-const pct = (x: number) => `${(x * 100).toFixed(1)}`
-const sg = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}`
+// Points of AP. Small values (short test runs) keep two decimals, or 0.92 and 0.85 both read 0.9 while their gap reads +0.1.
+const dp = (v: number) => (Math.abs(v) < 10 ? 2 : 1)
+const pct = (x: number) => `${(x * 100).toFixed(dp(x * 100))}`
+const sg = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(dp(x * 100))}`
 
 export default function ProjectEvaluate() {
   const { data } = useApi<Data>('/api/evaluation')

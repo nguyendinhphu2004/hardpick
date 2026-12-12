@@ -89,6 +89,21 @@ def test_read_coco_explains_what_is_wrong(tmp_path):
         LB.read_coco(tmp_path / "missing.json")
 
 
+@pytest.mark.parametrize("bad", [
+    {"images": [{"id": [1], "file_name": "a.jpg"}], "annotations": [], "categories": []},
+    {"images": [{"id": 1, "file_name": "a.jpg", "hardpick_id": ["x"]}], "annotations": [], "categories": []},
+    {"images": [{"id": 1}], "annotations": [{"id": 1, "image_id": {"a": 1}, "category_id": 1, "bbox": [0, 0, 1, 1]}], "categories": []},
+    {"images": [{"id": 1}], "annotations": [{"id": 1, "image_id": 1, "category_id": None, "bbox": [0, 0, 1, 1]}], "categories": []},
+    {"images": ["a.jpg"], "annotations": [], "categories": []},
+    {"images": [], "annotations": [], "categories": [{"id": True, "name": "car"}]},
+])
+def test_read_coco_refuses_ids_that_cannot_be_looked_up(tmp_path, bad):
+    f = tmp_path / "x.json"
+    f.write_text(json.dumps(bad))
+    with pytest.raises(LB.LabelError):
+        LB.read_coco(f)
+
+
 def tiny_table():
     rows = [("a1", "x/one.jpg", 640, 480, 1.5, 160, 0), ("b2", "y/two.jpg", 1280, 720, 1.0, 0, 0), ("c3", "x/dup.jpg", 100, 100, 7.2, 280, 0), ("d4", "y/dup.jpg", 100, 100, 7.2, 280, 0)]
     return pd.DataFrame(rows, columns=["image_id", "file", "w", "h", "scale", "pad_x", "pad_y"]).set_index("image_id")
@@ -294,3 +309,16 @@ def test_selection_page_says_whether_the_list_size_can_still_change(client, tmp_
     run_labels(client, pid, {"source": "simulate", "path": str(gt), "list": "obj-cmt_14"})
     d = client.get("/api/methods?budget=14").json()
     assert d["change"]["can"] is False and "locked" in d["change"]["why"]
+
+
+def test_a_random_list_cannot_be_the_chosen_list(tmp_path):
+    import pipeline as PL
+    ws = tmp_path / "ws"
+    (ws / "selections").mkdir(parents=True)
+    (ws / "selections" / "manifest.json").write_text(json.dumps({"lists": {"rnd-s0_8": {}, "rnd-s1_8": {}, "cmt_8": {}}}))
+    f = tmp_path / "l.json"
+    f.write_text("{}")
+    for name in ("rnd-s0_8", "rnd-s1_8"):
+        with pytest.raises(PL.Refused, match="control"):
+            PL._labels_params({}, ws, {"source": "simulate", "path": str(f), "list": name})
+    assert PL._labels_params({}, ws, {"source": "simulate", "path": str(f), "list": "cmt_8"})["list"] == "cmt_8"

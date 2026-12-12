@@ -161,5 +161,6 @@ function BddEvaluate() {
 
 export default function Evaluate() {
   const { current } = useProjects()
-  return current?.kind === 'workspace' ? <ProjectEvaluate /> : <BddEvaluate />
+  if (!current) return <Loading />  // which view depends on the project: do not ask the demo endpoint for a folder project
+  return current.kind === 'workspace' ? <ProjectEvaluate /> : <BddEvaluate />
 }

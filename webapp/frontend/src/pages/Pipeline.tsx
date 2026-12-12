@@ -239,9 +239,9 @@ export default function Pipeline() {
   const chainBusy = !!chain?.active
 
   const load = useCallback(() => {
-    if (!pid) return
+    if (!pid || current?.kind !== 'workspace') return  // demo projects have no pipeline: nothing to ask for
     getJSON<Data>(`/api/projects/${pid}/stages`).then(setData).catch(() => undefined)
-  }, [pid])
+  }, [pid, current?.kind])
   useEffect(() => { setData(null); setFitted(false); setSel(null); setLogJob(null); userPicked.current = false; load() }, [pid]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const t = window.setInterval(() => { setNow(Date.now() / 1000); load() }, active || chainBusy ? 800 : 4000)

@@ -196,7 +196,8 @@ def test_projects_without_pipeline(client):
     assert client.get("/api/projects/bdd/stages").status_code == 404
     assert run(client, "bdd", "ingest").status_code == 409
     assert client.get("/api/jobs/not-an-id").status_code == 404
-    assert "json" not in client.get("/api/jobs/..%2F..%2Fregistry").headers["content-type"]
+    r = client.get("/api/jobs/..%2F..%2Fregistry")  # never the registry file: an unknown API address is a plain 404
+    assert r.status_code == 404 and "projects" not in r.text
 
 
 def test_restart_while_a_stage_runs(client, tmp_path, fake_stages):

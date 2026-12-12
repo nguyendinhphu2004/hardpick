@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 import copy
 import json
+import shutil
 import os
 import re
 import sys
@@ -277,12 +278,14 @@ def get(pid):
 def _slug(name):
     s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24] or "project"
     out, i = s, 2
-    while get(out):
+    while get(out) or (WORKSPACES / out).exists():  # a folder left on disk (copied in, or from an older version) is never reused
         out, i = f"{s}-{i}", i + 1
     return out
 
 
 def check_name(name, skip=None):
+    if not isinstance(name, str):
+        return "Name must be text."
     name = name.strip()
     if not 3 <= len(name) <= 40:
         return "Name must be 3 to 40 characters."
@@ -315,8 +318,12 @@ def validate(body):
             errs.append("Pick a test set share.")
         if round(float(body.get("val_frac", 0)), 2) not in VAL_FRACS:
             errs.append("Pick a validation set share.")
-    classes = [c.strip() for c in body.get("classes", []) if c.strip()]
-    if not classes:
+    raw = body.get("classes", [])
+    if not isinstance(raw, list) or not all(isinstance(c, str) for c in raw):  # a bare string would split into letters
+        errs.append("Classes must be a list of names.")
+        raw = []
+    classes = [c.strip() for c in raw if c.strip()]
+    if not classes and isinstance(body.get("classes", []), list):
         errs.append("Add at least one class.")
     if src.get("kind") != "folder" and body.get("test_set") not in TEST_SIZES:
         errs.append("Pick a test set size.")
@@ -422,11 +429,27 @@ def duplicate(p):
 
 
 def delete(p):
-    STATE["projects"].remove(p)
-    if STATE["current"] == p["id"]:
-        nxt = next((q for q in STATE["projects"] if not q["archived"]), None)
-        STATE["current"] = nxt["id"] if nxt else None
-    save()
+    """Remove a project. Its working folder (pool index, splits, scores, lists, models) goes too when HardPick made it
+    under its own data folder; a folder added with "Open project folder" from elsewhere is only taken off the list.
+    Returns the path of a folder that was kept, else None. The user's images are never touched."""
+    with _LOCK:
+        STATE["projects"].remove(p)
+        if STATE["current"] == p["id"]:
+            nxt = next((q for q in STATE["projects"] if not q["archived"]), None)
+            STATE["current"] = nxt["id"] if nxt else None
+        save()
+    if p.get("kind") != "workspace":
+        return None
+    d = ws_dir(p).resolve()
+    _WS.pop(p["id"], None)
+    try:
+        d.relative_to(WORKSPACES.resolve())
+    except ValueError:
+        return str(d)  # not ours: leave it where the user put it
+    if d == WORKSPACES.resolve():
+        return str(d)
+    shutil.rmtree(d, ignore_errors=True)
+    return str(d) if d.exists() else None
 
 
 load()

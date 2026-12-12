@@ -114,6 +114,26 @@ def test_split_fractions_and_determinism():
     assert I.assign_splits(g, 0.15, 0.05, 8) != s
 
 
+def test_a_small_folder_always_gets_test_and_validation_images():
+    import hashlib
+    for n in (12, 48, 100):
+        g = {f"img{k}": f"img{k}" for k in range(n)}
+        for seed in range(200):
+            s = I.assign_splits(g, 0.15, 0.05, seed)
+            assert "T" in s.values() and "V" in s.values(), (n, seed)
+            assert sum(v == "U" for v in s.values()) >= 3
+    # where the plain draw already has both sets, nothing moves (projects split before this rule keep their split)
+    g = {f"id{k:05d}": f"id{k:05d}" for k in range(2000)}
+    plain = {}
+    for i in g:
+        u = int(hashlib.sha256(f"7:{i}".encode()).hexdigest()[:12], 16) / 16 ** 12
+        plain[i] = "T" if u < 0.15 else ("V" if u < 0.2 else "U")
+    assert I.assign_splits(g, 0.15, 0.05, 7) == plain
+    # too few groups: the pool is not emptied to fill the held-out sets
+    tiny = {"a": "a", "b": "b", "c": "c"}
+    assert list(I.assign_splits(tiny, 0.15, 0.05, 0).values()).count("U") >= 1
+
+
 # ------------------------------------------------------------------ scanning
 def test_scan_filters(tmp_path):
     save(tmp_path / "a.jpg", pattern(1)); save(tmp_path / "B.PNG", pattern(2)); save(tmp_path / "sub" / "c.webp", pattern(3), "WEBP")

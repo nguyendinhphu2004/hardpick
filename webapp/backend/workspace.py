@@ -127,6 +127,8 @@ class Workspace:
     def object_index(self) -> dict[str, tuple[int, int]]:
         def make():
             ids = self.objects().image_id.to_numpy()
+            if not len(ids):  # the committee found no object in the pool
+                return {}
             first = np.r_[0, np.flatnonzero(ids[1:] != ids[:-1]) + 1]
             last = np.r_[first[1:], len(ids)]
             return {ids[a]: (int(a), int(b)) for a, b in zip(first, last)}
