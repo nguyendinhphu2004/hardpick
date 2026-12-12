@@ -53,8 +53,10 @@ export default function NewProject() {
   const folderMinutes = Math.max(1, Math.round(poolEstimate / 150))  // measured on a 4 GB RTX 3050: about 150 images a minute for the three detectors
   useEffect(() => {
     if (!folder) return
-    getJSON<{ images: number }>(`/api/fs/count?path=${encodeURIComponent(folder.path)}&recursive=${recursive}`)
-      .then((r) => setFolder((f) => (f ? { ...f, images: r.images } : f))).catch(() => undefined)
+    const path = folder.path
+    getJSON<{ images: number }>(`/api/fs/count?path=${encodeURIComponent(path)}&recursive=${recursive}`)
+      // a late answer for a folder that is no longer chosen must not overwrite the current count
+      .then((r) => setFolder((f) => (f && f.path === path ? { ...f, images: r.images } : f))).catch(() => undefined)
   }, [folder?.path, recursive]) // eslint-disable-line react-hooks/exhaustive-deps
   const unseen = classes.filter((c) => !committeeSees(c))
   const dupName = projects.some((p) => p.name.toLowerCase() === name.trim().toLowerCase())
@@ -156,7 +158,7 @@ export default function NewProject() {
               </div>
             ))}
             {src === 'folder' && <div className="switch-row"><Switch checked={recursive} onChange={() => setRecursive(!recursive)} label="Include sub-folders" /><div><strong>Include sub-folders</strong></div></div>}
-            {picking && <FolderPicker start={folder?.path} onClose={() => setPicking(false)} onPick={(path) => { setFolder({ path, images: 0 }); setPicking(false) }} />}
+            {picking && <FolderPicker start={folder?.path} onClose={() => setPicking(false)} onPick={(path) => { setFolder((f) => (f && f.path === path ? f : { path, images: 0 })); setPicking(false) }} />}
             {src === 's3' && (
               <label className="field-label">Bucket path
                 <input className="field" value={uri} placeholder="s3://bucket/prefix/" aria-invalid={tried && !!errors[1].length} onChange={(e) => setUri(e.target.value.trim())} />
