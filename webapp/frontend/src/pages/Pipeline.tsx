@@ -498,7 +498,7 @@ export default function Pipeline() {
           {tab === 'log' && shownJob && <span className="small muted" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><code style={{ fontSize: 11.5 }}>{shownJob}</code><span className={`pill ${TONE[shownState] ?? 'gray'}`}>{LABEL[shownState] ?? shownState}</span>{(shownState === 'running') && <span className="pl-live"><i />live</span>}</span>}
           {tab === 'log' && logState.msg && (shownState === 'running') && <span className="small pl-statusline">{logState.msg}</span>}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-            {tab === 'log' && <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow</label>}
+            {tab === 'log' && <label style={{ display: 'flex', gap: 7, alignItems: 'center', cursor: 'pointer', fontSize: 13, fontWeight: 500 }}><input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow</label>}
             {tab === 'log' && <button type="button" className="btn sm" onClick={copyLog} disabled={!lines.length}><Copy size={13} /> Copy</button>}
             <button type="button" className="icon-btn" style={{ width: 30, height: 30 }} onClick={() => setDock(!dock)} aria-label={dock ? 'Collapse log' : 'Expand log'}>{dock ? <ChevronDown size={15} /> : <ChevronUp size={15} />}</button>
           </div>
