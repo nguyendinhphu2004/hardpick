@@ -1,6 +1,6 @@
 // Run pipeline as a node canvas: one node per step, wired by what each needs, with live progress and a live log underneath.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { X, Ban, ChartColumn, ChevronDown, ChevronUp, Copy, Cpu, FolderOpen, Gauge, ListChecks, Lock, Minus, MoreHorizontal, Network, Play, Plus, RotateCw, ScanSearch, Scan, Square, Tags } from 'lucide-react'
+import { X, Ban, ChartColumn, ChevronDown, ChevronUp, Copy, Cpu, FolderOpen, Gauge, ListChecks, Lock, Minus, MoreHorizontal, Network, Play, Plus, RotateCw, ScanSearch, Scan, Square, Tags, Users } from 'lucide-react'
 import { fmt, getJSON } from '../api'
 import { Loading } from '../components/ui'
 import { Menu, toast } from '../components/Dropdown'
@@ -82,10 +82,10 @@ function KV({ k, v, strong }: { k: string; v: React.ReactNode; strong?: boolean 
 
 type NodeProps = {
   row: Row; selected: boolean; now: number; chainBusy: boolean
-  onSelect: () => void; onRun: (extra?: Record<string, unknown>) => void; onCancel: () => void; onOpenLabels: () => void; onLog: () => void; measure: (el: HTMLElement | null) => void
+  onSelect: () => void; onRun: (extra?: Record<string, unknown>) => void; onCancel: () => void; onOpenLabels: () => void; onOpenCommittee: () => void; onLog: () => void; measure: (el: HTMLElement | null) => void
 }
 
-function Node({ row: s, selected, now, chainBusy, onSelect, onRun, onCancel, onOpenLabels, onLog, measure }: NodeProps) {
+function Node({ row: s, selected, now, chainBusy, onSelect, onRun, onCancel, onOpenLabels, onOpenCommittee, onLog, measure }: NodeProps) {
   const j = s.job
   const running = s.state === 'running', queued = s.state === 'queued'
   const active = running || queued
@@ -95,6 +95,7 @@ function Node({ row: s, selected, now, chainBusy, onSelect, onRun, onCancel, onO
   const Icon = iconOf(s.key)
   const rerun = ['done', 'stale', 'failed', 'cancelled', 'interrupted'].includes(s.state)
   const labels = s.key === 'labels'
+  const scored = s.key === 'score' && (s.state === 'done' || s.state === 'stale')  // the Model committee page reads the scores this step writes
   const message = j?.progress.message?.replace(/^\d{4}-\d\d-\d\d [\d:]+ \| \w+\s+\| [\w.]+ \| /, '')
 
   return (
@@ -109,6 +110,7 @@ function Node({ row: s, selected, now, chainBusy, onSelect, onRun, onCancel, onO
         <span>
           <Menu label={`${s.label} menu`} className="pl-more" align="end" minWidth={190} entries={[
             ...(labels ? [{ key: 'open', label: 'Open labeling page', icon: <Tags size={15} />, onSelect: onOpenLabels, disabled: !s.can_run }] : s.available ? [{ key: 'run', label: actionLabel(s), icon: rerun ? <RotateCw size={15} /> : <Play size={15} />, onSelect: () => onRun(), disabled: !s.can_run || chainBusy }] : []),
+            ...(scored ? [{ key: 'committee', label: 'Open Model committee', icon: <Users size={15} />, onSelect: onOpenCommittee }] : []),
             ...(s.key === 'committee' && (s.options?.committee?.kept.length ?? 0) > 0 && !active ? [{ key: 'fresh', label: 'Start over (all three models)', icon: <RotateCw size={15} />, onSelect: () => onRun({ fresh: true }), disabled: !s.can_run || chainBusy }] : []),
             ...(active && j ? [{ key: 'cancel', label: 'Cancel this job', icon: <Ban size={15} />, onSelect: onCancel }] : []),
             ...(j ? [{ key: 'log', label: 'Show log', icon: <Scan size={15} />, onSelect: onLog }, { key: 'copy', label: 'Copy job id', icon: <Copy size={15} />, onSelect: () => { navigator.clipboard?.writeText(j.id); toast('Job id copied') } }] : []),
@@ -137,7 +139,8 @@ function Node({ row: s, selected, now, chainBusy, onSelect, onRun, onCancel, onO
         {!active && labels && <button type="button" className={`btn sm ${s.state === 'done' ? '' : 'primary'}`} disabled={!s.can_run} onClick={onOpenLabels}><Tags size={13} /> Open labeling</button>}
         {!active && !labels && s.available && <button type="button" className={`btn sm ${s.can_run && !rerun ? 'primary' : ''}`} disabled={!s.can_run || chainBusy} onClick={() => onRun()} title={chainBusy ? 'A run of several steps is in progress' : undefined}>
           {rerun ? <><RotateCw size={13} /> {actionLabel(s)}</> : <><Play size={13} /> {actionLabel(s)}</>}</button>}
-        
+        {!active && scored && <button type="button" className="btn sm" onClick={(e) => { e.stopPropagation(); onOpenCommittee() }}><Users size={13} /> View difficulty</button>}
+
       </div>
     </div>
   )
@@ -470,7 +473,7 @@ export default function Pipeline() {
             <div key={r.key} className="pl-slot" style={{ left: layout.pos[r.key]?.x ?? 0, top: layout.pos[r.key]?.y ?? 0, width: W }}>
               <Node row={r} selected={sel === r.key} now={now} chainBusy={chainBusy} measure={measure(r.key)}
                 onSelect={() => { userPicked.current = true; setSel(r.key); setLogJob(null); setTab('log') }}
-                onRun={(extra) => run(r.key, extra)} onCancel={() => r.job && cancel(r.job.id)} onOpenLabels={() => nav('/labeling')}
+                onRun={(extra) => run(r.key, extra)} onCancel={() => r.job && cancel(r.job.id)} onOpenLabels={() => nav('/labeling')} onOpenCommittee={() => nav('/committee')}
                 onLog={() => { userPicked.current = true; setSel(r.key); setLogJob(null); setTab('log'); setDock(true) }} />
             </div>
           ))}
