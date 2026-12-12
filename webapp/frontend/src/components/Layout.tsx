@@ -49,6 +49,11 @@ const PLATFORM: Item[] = [
   { to: '/integrations', label: 'Labeling integrations', icon: Plug },
   { to: '/runs', label: 'Run log', icon: ScrollText },
 ]
+/** Browser tab title of each page: "HardPick | <page>", named as in the sidebar. */
+const TITLES: Record<string, string> = {
+  ...Object.fromEntries([...PROJECT, ...ROUND, ...PLATFORM].map((i) => [i.to, i.label])),
+  '/projects': 'Projects', '/projects/new': 'New project',
+}
 
 function NavGroup({ items, project, demo, stages }: { items: Item[]; project: Project | null; demo: boolean; stages?: PStage[] }) {
   const at = project ? stageIndex(project.stage) : -1
@@ -105,6 +110,7 @@ export default function Layout({ home = false }: { home?: boolean }) {
   const { pathname } = useLocation()
   // New page, new reading position: always start at the top (the browser would otherwise keep the old scroll offset).
   useLayoutEffect(() => { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior }) }, [pathname])
+  useEffect(() => { const page = TITLES[pathname.replace(/\/+$/, '') || '/']; document.title = page ? `HardPick | ${page}` : 'HardPick' }, [pathname])
   const search = useRef<HTMLInputElement>(null)
   const { theme, toggle } = useTheme()
   const nav = useNavigate()
