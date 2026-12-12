@@ -13,6 +13,7 @@ if not os.environ.get("HARDPICK_RUNTIMES"):
     os.environ["HARDPICK_RUNTIMES"] = os.path.join(_data, "runtimes")
 # The registry must never be the real one: set it before the app is imported.
 os.environ["HARDPICK_WORKSPACES"] = tempfile.mkdtemp(prefix="hardpick-test-")
+os.environ["HARDPICK_ALLOWED_HOSTS"] = "testserver"  # the host name the test client sends
 os.environ.setdefault("HARDPICK_DEMO", "1")  # most API tests use the demo projects
 # This computer's profile must not be the real one either; training is allowed so the stub-trainer tests run on any machine.
 os.environ["HARDPICK_DATA"] = tempfile.mkdtemp(prefix="hardpick-data-")

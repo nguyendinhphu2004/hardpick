@@ -1,4 +1,4 @@
-# v2 committee C1 - Faster R-CNN R50-FPN v2, official torchvision COCO weights, NO finetune (research/docs/PLAN.md 3.1).
+# v2 committee C1 - Faster R-CNN R50-FPN v2, official torchvision COCO weights, NO finetune (docs/PLAN.md 3.1).
 # Predict with --checkpoint coco: 91-class COCO head, softmax vector mapped to the project classes
 # (models/common.py COCO91_FOR_PROJECT; rider = 0, traffic sign <- stop sign). venv .venvs/torchvision
 name: c1_frcnn

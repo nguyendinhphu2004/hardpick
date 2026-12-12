@@ -1,4 +1,14 @@
-# HardPick
+<p align="center">
+  <img src="docs/images/hardpick-banner.png" alt="HardPick: pick the images worth labeling" width="100%">
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-E8804A"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB">
+  <img alt="Windows tested" src="https://img.shields.io/badge/tested%20on-Windows-0078D4">
+  <img alt="Runs locally" src="https://img.shields.io/badge/runs-locally-2E7D32">
+</p>
+
 
 **Pick the images worth labeling.** HardPick looks at a folder of unlabeled images with three pretrained object
 detectors, finds the images where the detectors disagree, and builds a short list for you to label. It then trains a
@@ -14,6 +24,22 @@ detector on your list and on a random list of the same size, so you can see whet
 > selection by only 0.4 mAP, which is within the noise. The gain was larger with smaller budgets (+1.7 mAP at 2,500 images),
 > on crowded images and on rare classes. Picking by a single model's uncertainty was clearly worse than random (−2.3 mAP).
 > The full study, including the negative results, is in [research/](research/README.md).
+
+## Screenshots
+
+**Selection center.** How hard each image is for the committee, and how each way of choosing compares with random.
+
+![Selection center](docs/images/screen-overview.png)
+
+**Run pipeline.** The eight steps from importing a folder to evaluating, with their state and log.
+
+![Run pipeline](docs/images/screen-pipeline.png)
+
+**Model committee.** The three detectors, how their classes map to yours, and how the difficulty score is computed.
+
+![Model committee](docs/images/screen-committee.png)
+
+The screenshots show the BDD100K demo and a 200-image test project. BDD100K images are not part of this repository.
 
 ## Requirements
 
