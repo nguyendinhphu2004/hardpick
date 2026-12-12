@@ -14,7 +14,7 @@
 detectors, finds the images where the detectors disagree, and builds a short list for you to label. It then trains a
 detector on your list and on a random list of the same size, so you can see whether the choice paid off on your own data.
 
-[Tiếng Việt](README.vi.md)
+**Website:** [hardpick.vercel.app](https://hardpick.vercel.app) · [Tiếng Việt](README.vi.md)
 
 - Runs on your own computer. Images and labels never leave it.
 - A web UI walks you through eight steps, from importing a folder to comparing the two trained models.

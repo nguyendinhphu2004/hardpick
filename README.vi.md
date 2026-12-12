@@ -14,7 +14,7 @@
 ba model bất đồng nhiều, rồi lập một danh sách ngắn để bạn gán nhãn. Sau đó nó train một detector trên danh sách đó và trên
 một danh sách ngẫu nhiên cùng cỡ, để bạn thấy việc chọn có đáng hay không trên chính dữ liệu của bạn.
 
-[English](README.md)
+**Trang giới thiệu:** [hardpick.vercel.app](https://hardpick.vercel.app) · [English](README.md)
 
 - Chạy trên máy của bạn. Ảnh và nhãn không rời khỏi máy.
 - Giao diện web dẫn qua tám bước, từ nhập thư mục ảnh đến so hai model đã train.
