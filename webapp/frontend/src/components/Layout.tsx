@@ -192,6 +192,9 @@ export default function Layout({ home = false }: { home?: boolean }) {
           {(() => {
             const miss = current?.kind === 'workspace' && pl ? missing(pathname, pl.stages) : null
             const page = [...PROJECT, ...ROUND].find((i) => i.to === pathname)?.label ?? 'This page'
+            // A folder project's step states are still on their way: do not mount a page that may need a step not run yet,
+            // or it asks the server for data that is not there (409s in the console) before the placeholder replaces it.
+            if (!home && NEEDS[pathname] && (!current || (current.kind === 'workspace' && !pl))) return null
             return miss
               ? <NotYet page={page} label={miss.label} state={miss.state} why={miss.why} busy={running?.label} />
               : <PageBoundary key={`${current?.id}:${pathname}`} retry={sig} workspace={current?.kind === 'workspace'}><Outlet /></PageBoundary>

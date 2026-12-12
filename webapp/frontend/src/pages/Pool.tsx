@@ -75,7 +75,7 @@ export default function Pool() {
               <figcaption style={{ padding: '7px 9px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
                 <span className="small" style={{ fontWeight: 500 }}>{m.id}</span>
                 <span className={`pill ${ST[m.status][1]}`}>{ST[m.status][0]}</span>
-                <span className="small muted" style={{ flexBasis: '100%' }}>{m.tod} · {m.weather}</span>
+                <span className="small muted" style={{ flexBasis: '100%' }}>{[m.tod, m.weather].filter((x) => x && x !== 'undefined').join(' · ') || 'no scene tags'}</span>
               </figcaption>
             </figure>
           ))}

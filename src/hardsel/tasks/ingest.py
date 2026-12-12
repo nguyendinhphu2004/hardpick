@@ -199,12 +199,17 @@ def group_ids(ids: list[str], pairs: pd.DataFrame) -> dict[str, str]:
 def assign_splits(group_of: dict[str, str], test_frac: float, val_frac: float, seed: int) -> dict[str, str]:
     """T / V / U per near-duplicate group, so frames that look alike never straddle the held-out sets.
 
-    The draw depends only on (seed, group id), so it does not change with file order or when files are added."""
-    out = {}
-    for iid, g in group_of.items():
-        u = int(hashlib.sha256(f"{seed}:{g}".encode()).hexdigest()[:12], 16) / 16 ** 12
-        out[iid] = "T" if u < test_frac else ("V" if u < test_frac + val_frac else "U")
-    return out
+    The draw depends only on (seed, group id), so it does not change with file order or when files are added.
+    A small folder can draw no group at all for a held-out set (48 images at 5 %: about one time in twelve). Then the
+    pool group drawn closest to that set's range moves into it, so training (needs V) and evaluation (needs T) can run;
+    at least 3 groups stay in the pool. A folder whose draw already gives both sets is split exactly as before."""
+    u = {g: int(hashlib.sha256(f"{seed}:{g}".encode()).hexdigest()[:12], 16) / 16 ** 12 for g in set(group_of.values())}
+    side = {g: "T" if x < test_frac else ("V" if x < test_frac + val_frac else "U") for g, x in u.items()}
+    for s, frac in (("T", test_frac), ("V", val_frac)):
+        pool = sorted((g for g in side if side[g] == "U"), key=lambda g: u[g])
+        if frac > 0 and s not in side.values() and len(pool) > 3:
+            side[pool[0]] = s
+    return {iid: side[g] for iid, g in group_of.items()}
 
 
 # ---------------------------------------------------------------------------------------------- main entry

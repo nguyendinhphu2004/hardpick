@@ -5,6 +5,7 @@ Only the "projects" screens (create / archive / advance) are still simulated, se
 """
 import io
 import json
+import math
 import os
 import re
 import string
@@ -119,7 +120,10 @@ def _project(pid: str):
 
 @app.post("/api/projects")
 def create_project(body: dict):
-    errs = P.validate(body)
+    try:
+        errs = P.validate(body)
+    except (TypeError, ValueError, AttributeError):  # a field of the wrong type (a number for the name, text for a share)
+        errs = ["The request has a field of the wrong type."]
     if errs:
         raise HTTPException(422, errs)
     p = P.create(body)
@@ -418,8 +422,11 @@ def duplicate_project(pid: str):
 
 @app.post("/api/projects/{pid}/delete")
 def delete_project(pid: str):
-    P.delete(_project(pid))
-    return P.listing()
+    p = _project(pid)
+    if p.get("kind") == "workspace" and not p.get("missing") and any(r["state"] in JB.ACTIVE for r in PL.stage_states(p)):
+        raise HTTPException(409, "A step of this project is running. Stop it on the Run pipeline page first.")
+    kept = P.delete(p)
+    return {**P.listing(), "kept_folder": kept}
 
 
 # ---------- shared helpers ----------
@@ -714,11 +721,18 @@ def image(image_id: str, w: int = 480):
 
 @app.get("/api/crop/{image_id}")
 def crop(image_id: str, x1: float, y1: float, x2: float, y2: float, size: int = 160):
+    if not all(math.isfinite(v) for v in (x1, y1, x2, y2)) or not 16 <= size <= 1024:
+        raise HTTPException(422, "box corners must be numbers and size 16 to 1024")
+    x1, x2 = sorted((x1, x2))
+    y1, y2 = sorted((y1, y2))
     key = (R.ws().uid, image_id, round(x1), round(y1), round(x2), round(y2), size)
     if key not in _JPEG:
         im = ImageOps.exif_transpose(Image.open(_file(image_id)))
         pw, ph = (x2 - x1) * 0.15 + 6, (y2 - y1) * 0.15 + 6
-        c = im.crop((max(0, x1 - pw), max(0, y1 - ph), min(im.width, x2 + pw), min(im.height, y2 + ph)))
+        box = (max(0, x1 - pw), max(0, y1 - ph), min(im.width, x2 + pw), min(im.height, y2 + ph))
+        if box[2] - box[0] < 1 or box[3] - box[1] < 1:
+            raise HTTPException(422, "the box lies outside the image")
+        c = im.crop(box)
         if max(c.size) < size:  # a small object (a far-away bicycle) is enlarged so that it can be seen, at most four times
             k = min(size / max(c.size), 4.0)
             c = c.resize((max(1, round(c.width * k)), max(1, round(c.height * k))), Image.LANCZOS)
@@ -1490,6 +1504,8 @@ if DIST.exists():
 
     @app.get("/{path:path}")
     def spa(path: str):
+        if path == "api" or path.startswith("api/"):  # an unknown API address is a 404, not the app's page
+            raise HTTPException(404, "no such API address")
         f = (DIST / path).resolve()
         inside = f.is_relative_to(DIST.resolve())  # never serve anything outside the built frontend
         target = f if path and inside and f.is_file() else DIST / "index.html"

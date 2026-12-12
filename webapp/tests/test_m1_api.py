@@ -170,3 +170,93 @@ def test_two_folder_projects_stay_apart(client, tmp_path):
     client.post(f"/api/projects/{a}/open")
     assert client.get("/api/pool").json()["summary"] == na and na != nb
     assert na["pool"] + na["val"] + na["test"] == 10 and nb["pool"] + nb["val"] + nb["test"] == 16
+
+
+# ---------- bad requests answer 4xx with a reason, never 500 ----------
+
+@pytest.mark.parametrize("change", [
+    {"name": 123}, {"source": "C:/"}, {"test_frac": "abc"}, {"test_frac": None}, {"classes": [1, None]},
+    {"classes": "car"}, {"round_budget": "10"}, {"round_budget": 10.5},
+])
+def test_create_with_a_wrong_type_is_refused(client, tmp_path, change):
+    src = make_source(tmp_path / "src", 6)
+    r = client.post("/api/projects", json=body(src, round_budget=5) | change)
+    assert r.status_code == 422, r.text
+
+
+def test_crop_refuses_bad_boxes(client, tmp_path):
+    src = make_source(tmp_path / "src", 12)
+    pid = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]["id"]
+    assert wait_done(client, pid)["state"] == "done"
+    client.post(f"/api/projects/{pid}/open")
+    iid = client.get("/api/pool").json()["images"][0]["id"]
+    for q in ("x1=nan&y1=0&x2=10&y2=10", "x1=inf&y1=0&x2=10&y2=10", "x1=0&y1=0&x2=10&y2=10&size=0",
+              "x1=0&y1=0&x2=10&y2=10&size=100000", "x1=5000&y1=5000&x2=6000&y2=6000"):
+        assert client.get(f"/api/crop/{iid}?{q}").status_code == 422, q
+    # corners given in the wrong order still crop the same box
+    a = client.get(f"/api/crop/{iid}?x1=10&y1=10&x2=40&y2=30")
+    b = client.get(f"/api/crop/{iid}?x1=40&y1=30&x2=10&y2=10")
+    assert a.status_code == b.status_code == 200 and a.content == b.content
+
+
+def test_unknown_api_address_is_404_not_the_page(client):
+    for path in ("/api/nope", "/api/jobs/..%2F..%2Fsecret/log", "/api/image/..%2F..%2Fproject.json"):
+        r = client.get(path)
+        assert r.status_code == 404 and "<html" not in r.text.lower(), path
+
+
+# ---------- deleting a folder project ----------
+
+def test_delete_removes_the_working_folder_and_a_new_project_starts_clean(client, tmp_path):
+    src = make_source(tmp_path / "src", 10)
+    pid = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]["id"]
+    assert wait_done(client, pid)["state"] == "done"
+    ws = P.WORKSPACES / pid
+    assert (ws / "images.parquet").exists()
+    r = client.post(f"/api/projects/{pid}/delete")
+    assert r.status_code == 200 and r.json()["kept_folder"] is None
+    assert not ws.exists()  # the pool index, splits and any scores went with it
+    assert (src / next(iter(sorted(x.name for x in src.iterdir())))).exists()  # the user's images stay
+    again = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]
+    assert again["id"] == pid and wait_done(client, pid)["state"] == "done"
+    assert not (P.WORKSPACES / pid / "jobs").exists() or len(list((P.WORKSPACES / pid / "jobs").glob("*.json"))) == 1
+
+
+def test_a_leftover_folder_is_never_reused(client, tmp_path):
+    (P.WORKSPACES / "street-test").mkdir(parents=True)
+    (P.WORKSPACES / "street-test" / "stale.txt").write_text("old")
+    src = make_source(tmp_path / "src", 6)
+    pid = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]["id"]
+    assert pid != "street-test" and (P.WORKSPACES / "street-test" / "stale.txt").exists()
+
+
+def test_delete_keeps_a_folder_opened_from_elsewhere(client, tmp_path):
+    src = make_source(tmp_path / "src", 8)
+    pid = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]["id"]
+    assert wait_done(client, pid)["state"] == "done"
+    import shutil
+    outside = tmp_path / "shared" / "copied project"
+    shutil.copytree(P.WORKSPACES / pid, outside)
+    client.post(f"/api/projects/{pid}/delete")
+    opened = client.post("/api/projects/open-folder", json={"path": str(outside)}).json()["project"]
+    r = client.post(f"/api/projects/{opened['id']}/delete")
+    assert r.status_code == 200 and r.json()["kept_folder"] == str(outside.resolve())
+    assert (outside / "hardpick-project.json").exists()
+
+
+def test_delete_is_refused_while_a_step_runs(client, tmp_path, monkeypatch):
+    src = make_source(tmp_path / "src", 6)
+    pid = client.post("/api/projects", json=body(src, round_budget=5)).json()["project"]["id"]
+    wait_done(client, pid)
+    import pipeline as PL
+    monkeypatch.setattr(PL, "stage_states", lambda p, *a, **k: [{"key": "committee", "state": "running"}])
+    r = client.post(f"/api/projects/{pid}/delete")
+    assert r.status_code == 409 and (P.WORKSPACES / pid).exists()
+
+
+def test_object_index_of_a_pool_without_objects(tmp_path):
+    from workspace import Workspace
+    d = tmp_path / "p"
+    (d / "scores").mkdir(parents=True)
+    pd.DataFrame({"image_id": pd.Series([], dtype=str), "u": pd.Series([], dtype=float), "p_max": pd.Series([], dtype=float)}).to_parquet(d / "scores" / "U_objects_ws.parquet")
+    assert Workspace.project(d).object_index() == {}

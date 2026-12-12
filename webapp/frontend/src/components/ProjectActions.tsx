@@ -64,11 +64,11 @@ export function useProjectActions() {
           <button type="button" className="btn" onClick={() => setDeleting(null)}>Cancel</button>
           {!deleting.archived && <button type="button" className="btn" onClick={() => { run(`/api/projects/${deleting.id}/update`, { archived: true }, `${deleting.name} archived · read only`); setDeleting(null) }}>Archive instead</button>}
           <button type="button" className="btn danger" disabled={confirmText !== deleting.name}
-            onClick={async () => { const p = deleting; setDeleting(null); const r = await run(`/api/projects/${p.id}/delete`, undefined, `${p.name} deleted`); if (r && !r.current) nav('/projects') }}>Delete</button>
+            onClick={async () => { const p = deleting; setDeleting(null); const r = await run(`/api/projects/${p.id}/delete`); if (r) toast(r.kept_folder ? `${p.name} removed from the list; its folder was kept at ${r.kept_folder}` : `${p.name} deleted`); if (r && !r.current) nav('/projects') }}>Delete</button>
         </>}>
           <p style={{ margin: 0 }}>
             This removes the image pool index{deleting.stats.pool_total ? ` (${fmt(deleting.stats.pool_total)} images)` : ''}, the locked test set,
-            {deleting.round ? ` ${deleting.round} round${deleting.round > 1 ? 's' : ''} and their models` : ' and all settings'}. Images in your own storage are not touched. This cannot be undone.
+            {deleting.round ? ` ${deleting.round} round${deleting.round > 1 ? 's' : ''} and their models` : ' and all settings'}. Images in your own storage are not touched, and a project folder you opened from elsewhere is only taken off the list. This cannot be undone.
           </p>
           <label className="field-label"><span>Type <strong style={{ color: 'var(--text)' }}>{deleting.name}</strong> to confirm</span>
             <input className="field" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />

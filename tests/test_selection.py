@@ -136,3 +136,25 @@ def test_q5d_concept_cover_covers_every_concept_first():
     D = np.array([1.0, 1.0, 1.0, 1.5])
     sel, info = select_concept_cover(ic, D, 2)
     assert set(sel) == {"a", "b"} and info["images_for_full_cover"] == 2
+
+
+def test_to_dets_when_a_member_found_nothing():
+    pytest.importorskip("pyarrow")
+    import pandas as pd
+    from hardsel.tasks.score_images import to_dets
+    empty = pd.DataFrame({"image_id": pd.Series([], dtype=str), "x1": [], "y1": [], "x2": [], "y2": [], "score": [], "label": pd.Series([], dtype="int64")})
+    out = to_dets(empty, ["a", "b"])
+    assert set(out) == {"a", "b"} and all(len(d.boxes) == 0 for d in out.values())
+
+
+def test_concept_cover_fills_the_budget_when_few_images_have_objects():
+    from hardsel.selection.q5d import concept_difficulty, select_concept_cover
+    D = concept_difficulty(np.array([0, 0, 1]), np.array([0.1, 0.3, 0.9]))
+    pool = {f"i{k}": np.zeros(0, dtype=np.int64) for k in range(10)}
+    pool.update({"i3": np.array([0, 0]), "i7": np.array([1])})
+    sel, info = select_concept_cover(pool, D, 5)
+    assert len(sel) == 5 and set(sel[:2]) == {"i3", "i7"} and info["concepts_covered"] == 2
+    # no object in the whole pool: still a full list, no crash
+    D0 = concept_difficulty(np.zeros(0, dtype=np.int64), np.zeros(0))
+    sel0, info0 = select_concept_cover({f"i{k}": np.zeros(0, dtype=np.int64) for k in range(10)}, D0, 4)
+    assert len(sel0) == 4 and info0["n_concepts"] == 0

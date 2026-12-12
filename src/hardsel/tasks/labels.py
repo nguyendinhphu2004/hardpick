@@ -60,6 +60,14 @@ def read_coco(path: Path) -> dict:
         raise LabelError(f"The file is not valid JSON: {e}")
     if not isinstance(d, dict) or not all(isinstance(d.get(k), list) for k in ("images", "annotations", "categories")):
         raise LabelError('Not a COCO file: it needs the lists "images", "annotations" and "categories".')
+    key = (int, str)  # ids are looked up in tables: a list or an object there is a broken file, not a crash
+    for k, fields in (("images", ("id",)), ("annotations", ("image_id", "category_id")), ("categories", ("id",))):
+        for x in d[k]:
+            if not isinstance(x, dict) or any(isinstance(x.get(f), bool) or not isinstance(x.get(f), key) for f in fields):
+                raise LabelError(f"An entry of \"{k}\" has no usable {' / '.join(fields)} (a number or a text is needed): {str(x)[:80]}")
+    for x in d["images"]:
+        if "hardpick_id" in x and not isinstance(x["hardpick_id"], str):
+            raise LabelError(f"An image has a hardpick_id that is not a text: {str(x)[:80]}")
     return d
 
 

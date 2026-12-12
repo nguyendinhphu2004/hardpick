@@ -145,6 +145,8 @@ def concepts_per_class(emb: np.ndarray, cls: np.ndarray, seed: int = 0, k_min: i
 
 def concept_difficulty(concept: np.ndarray, u: np.ndarray) -> np.ndarray:
     """D_u = 1 + percentile rank (0..1] of the mean object disagreement of concept u."""
+    if not len(concept):  # no object anywhere in the pool: no concepts
+        return np.ones(0)
     m = pd.Series(u).groupby(concept).mean()
     r = m.rank(method="average", pct=True)
     d = np.ones(concept.max() + 1)
@@ -194,7 +196,7 @@ def select_concept_cover(img_concepts: Mapping[str, np.ndarray], D: np.ndarray, 
         rest = sorted((i for i in ids if i not in seen), key=lambda i: (-len(img_concepts[i]), i))
         taken = dedup_greedy(taken + rest, budget, neighbours)
     info = {"n_concepts": int(len(D)), "images_for_full_cover": n_cover,
-            "concepts_covered": int((h > 0).sum()), "h_min": int(h.min()), "h_median": float(np.median(h))}
+            "concepts_covered": int((h > 0).sum()), "h_min": int(h.min()) if len(h) else 0, "h_median": float(np.median(h)) if len(h) else 0.0}
     return taken, info
 
 
