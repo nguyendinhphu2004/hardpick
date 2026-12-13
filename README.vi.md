@@ -99,6 +99,16 @@ và một bước có thể chạy tiếp sau khi bị ngắt.
 Khi đọc kết quả: một lần train trên tập test nhỏ có nhiễu lớn. App có ghi rõ điều này ở trang kết quả; chênh lệch một hai điểm
 mAP giữa hai danh sách rất có thể chỉ là ngẫu nhiên.
 
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Sơ đồ kiến trúc: thành phần, luồng dữ liệu 8 bước, cách một job chạy, nơi lưu dữ liệu |
+| [docs/SPEC.md](docs/SPEC.md) | Đặc tả và thiết kế: bài toán, yêu cầu chức năng, nguyên tắc bất biến, yêu cầu phi chức năng, quyết định thiết kế |
+| [docs/TESTING.md](docs/TESTING.md) | Kiểm thử: chiến lược, các bộ test, cách chạy, kết quả mới nhất, kiểm thử thủ công |
+| [docs/WEBAPP_PLAN.md](docs/WEBAPP_PLAN.md), [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) | Kế hoạch và nhật ký phát triển; kiến trúc đích của bản desktop |
+| [research/analysis/REPORT_v2.md](research/analysis/REPORT_v2.md) | Nghiên cứu trên BDD100K và kết quả |
+
 ## Dữ liệu nằm ở đâu
 
 | Gì | Ở đâu |
@@ -126,7 +136,7 @@ configs/                     cấu hình model, danh mục trọng số, runtime
 envs/                        đầu vào runtime và lockfile có hash
 third_party/                 YOLOX, D-FINE, DINOv2, Faiss e-means (kèm license)
 research/                    nghiên cứu trên BDD100K: kế hoạch, đăng ký trước, script, phân tích
-docs/                        ghi chú thiết kế
+docs/                        kiến trúc, đặc tả, kiểm thử, ghi chú thiết kế
 tests/, webapp/tests/        test
 ```
 
