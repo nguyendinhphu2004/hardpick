@@ -100,6 +100,18 @@ the device, and a step can be resumed after a crash.
 A note on reading the result: one training run on a small test set is noisy. The app says so on the results page; a
 difference of one or two mAP points between the two lists can easily be chance.
 
+## Documentation
+
+Written in Vietnamese.
+
+| Document | What it covers |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture diagrams: components, the 8-step data flow, how a job runs, where data is stored |
+| [docs/SPEC.md](docs/SPEC.md) | Specification and design: problem, functional requirements, invariants, non-functional requirements, design decisions |
+| [docs/TESTING.md](docs/TESTING.md) | Testing: strategy, test suites, how to run them, latest results, manual checks |
+| [docs/WEBAPP_PLAN.md](docs/WEBAPP_PLAN.md), [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) | Development plan and log; target architecture of the desktop version |
+| [research/analysis/REPORT_v2.md](research/analysis/REPORT_v2.md) | The BDD100K study and its results |
+
 ## Where things are stored
 
 | What | Where |
@@ -127,7 +139,7 @@ configs/                     model configs, weight catalogue, runtimes
 envs/                        runtime inputs and hashed lockfiles
 third_party/                 vendored YOLOX, D-FINE, DINOv2, Faiss e-means (with their licenses)
 research/                    the BDD100K study: plan, preregistration, scripts, analysis
-docs/                        design notes (Vietnamese)
+docs/                        architecture, specification, testing, design notes (Vietnamese)
 tests/, webapp/tests/        tests
 ```
 
