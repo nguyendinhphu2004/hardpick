@@ -107,6 +107,7 @@ mAP giữa hai danh sách rất có thể chỉ là ngẫu nhiên.
 | [docs/SPEC.md](docs/SPEC.md) | Đặc tả và thiết kế: bài toán, yêu cầu chức năng, nguyên tắc bất biến, yêu cầu phi chức năng, quyết định thiết kế |
 | [docs/TESTING.md](docs/TESTING.md) | Kiểm thử: chiến lược, các bộ test, cách chạy, kết quả mới nhất, kiểm thử thủ công |
 | [docs/WEBAPP_PLAN.md](docs/WEBAPP_PLAN.md), [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) | Kế hoạch và nhật ký phát triển; kiến trúc đích của bản desktop |
+| [docs/tien-do-tuan/](docs/tien-do-tuan/README.md) | Nhật ký tiến độ theo tuần (tuần 4 và 5) |
 | [research/analysis/REPORT_v2.md](research/analysis/REPORT_v2.md) | Nghiên cứu trên BDD100K và kết quả |
 
 ## Dữ liệu nằm ở đâu

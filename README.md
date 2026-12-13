@@ -110,6 +110,7 @@ Written in Vietnamese.
 | [docs/SPEC.md](docs/SPEC.md) | Specification and design: problem, functional requirements, invariants, non-functional requirements, design decisions |
 | [docs/TESTING.md](docs/TESTING.md) | Testing: strategy, test suites, how to run them, latest results, manual checks |
 | [docs/WEBAPP_PLAN.md](docs/WEBAPP_PLAN.md), [docs/DESKTOP_ARCHITECTURE.md](docs/DESKTOP_ARCHITECTURE.md) | Development plan and log; target architecture of the desktop version |
+| [docs/tien-do-tuan/](docs/tien-do-tuan/README.md) | Weekly progress log (weeks 4 and 5) |
 | [research/analysis/REPORT_v2.md](research/analysis/REPORT_v2.md) | The BDD100K study and its results |
 
 ## Where things are stored
