@@ -35,7 +35,9 @@ def test_overview_after_evaluation_puts_the_two_trained_lists_first(client, tmp_
     d = client.get("/api/project").json()
     assert d["project"]["models"] == 2 and d["next"]["key"] == "done" and d["epochs"] == 1
     r = d["result"]
-    assert r["chosen"]["list"] != r["control"]["list"] and r["control"]["list"].startswith("rnd") and r["delta"] == round(r["chosen"]["map"] - r["control"]["map"], 2)
+    (m,) = r["methods"]  # one method was trained
+    assert m["list"] != r["control"]["list"] and r["control"]["list"].startswith("rnd") and m["delta"] == round(m["map"] - r["control"]["map"], 2) and m["fair"]
+    assert d["project"]["models_total"] == 2
     top = d["experiments"][:2]
     assert all(r["trained"] for r in top) and not any(r["trained"] for r in d["experiments"][2:])
     ev = json.loads((ws / "evaluation" / "results.json").read_text())

@@ -169,7 +169,7 @@ def test_evaluate_needs_both_models_and_test_labels_then_reports_fairness(client
     assert client.post(f"/api/projects/{pid}/stages/evaluate/run").status_code == 200
     s = wait_stage(client, pid, "evaluate", ("done", "failed"), timeout=60)
     assert s["state"] == "done"
-    assert any(k == "Test images" for k, _ in s["facts"]) and any("Chosen minus random" in k for k, _ in s["facts"])
+    assert any(k == "Test images" for k, _ in s["facts"]) and any(k == "obj-cmt_14 minus random" for k, _ in s["facts"])
     page = client.get("/api/evaluation").json()
     assert page["results"]["difference"]["same_epochs"] and set(page["arms"]) == {"obj-cmt_14", "rnd-s0_14"} and page["gt"]["T"][0] == page["gt"]["T"][1]
     train(client, pid, 2)  # models changed: the numbers are out of date
@@ -222,10 +222,9 @@ def test_resetting_models_allows_new_labels_and_is_refused_while_running(client,
     assert PL.models_exist(ws)
     r = client.post(f"/api/projects/{pid}/testlabels", json={"path": str(gt)})
     assert r.status_code == 409 and "Remove trained models" in r.json()["detail"][0]
-    lb = states(client, pid)["labels"]
-    assert lb["can_run"] is False and "Remove trained models" in lb["why"]  # the page shows why instead of a button that gets refused
+    assert states(client, pid)["labels"]["can_run"] is True  # another method can still be added (see test_m7_methods)
     r2 = client.post(f"/api/projects/{pid}/stages/labels/run", json={"params": {"source": "simulate", "path": str(gt), "list": "obj-cmt_14"}})
-    assert r2.status_code == 409 and "Remove trained models" in r2.json()["detail"][0]  # labels cannot change under trained models
+    assert r2.status_code == 409 and "nothing new to label" in r2.json()["detail"][0]  # the labels of a trained list cannot change under it
     assert client.post(f"/api/projects/{pid}/models/reset").json()["removed"] >= 1
     assert not PL.models_exist(ws) and states(client, pid)["train"]["options"]["train"]["epochs_done"] == {"obj-cmt_14": 0, "rnd-s0_14": 0}
     assert client.post(f"/api/projects/{pid}/stages/labels/run", json={"params": {"source": "simulate", "path": str(gt), "list": "obj-cmt_14"}}).status_code == 200

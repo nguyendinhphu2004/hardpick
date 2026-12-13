@@ -89,9 +89,9 @@ Trọng số model (khoảng 950 MB) được tải từ nguồn chính thức v
 | 3. Chấm điểm | Ghép box giữa ba model và đo mức bất đồng, theo từng vật thể và từng ảnh | CPU |
 | 4. Embedding | DINOv2 mô tả từng ảnh và vật thể, để danh sách phủ được nhiều loại cảnh và vật thể | GPU |
 | 5. Chọn ảnh | Lập các danh sách: vài phương pháp chọn, cộng danh sách ngẫu nhiên cùng cỡ làm đối chứng. Danh sách được khóa bằng hash trước khi train | CPU |
-| 6. Gán nhãn | Bạn gán nhãn danh sách đã chọn và ảnh test bằng công cụ của mình, rồi tải lên file COCO JSON | bạn |
-| 7. Train | Train RF-DETR-M trên danh sách đã chọn và trên danh sách đối chứng, cùng thiết lập | GPU |
-| 8. Đánh giá | Đo hai model trên ảnh test (mAP, AP50, AP75, từng lớp) | GPU |
+| 6. Gán nhãn | Bạn tick một hoặc nhiều phương pháp, gán nhãn danh sách của chúng, một danh sách ngẫu nhiên và ảnh test bằng công cụ của mình, rồi tải lên file COCO JSON. Có thể thêm phương pháp sau | bạn |
+| 7. Train | Train RF-DETR-M lần lượt trên từng danh sách đã chọn và trên danh sách ngẫu nhiên, cùng thiết lập. Model đã train được giữ nguyên | GPU |
+| 8. Đánh giá | Đo mọi model trên ảnh test (mAP, AP50, AP75, từng lớp) và so từng phương pháp với model ngẫu nhiên | GPU |
 
 Việc chọn ảnh không bao giờ nhìn nhãn. Mỗi bước ghi một manifest gồm hash của đầu vào và đầu ra, phiên bản code và thiết bị,
 và một bước có thể chạy tiếp sau khi bị ngắt.

@@ -4,8 +4,8 @@
 
 For every arm that has a checkpoint (models/<arm>/state.json): predict T through the same 1280x720 letterbox the training used, then
 COCO-evaluate against the test GT (gt/gt.parquet, the only place T labels live). Writes evaluation/results.json with, per arm, the number
-of epochs it was trained for, mAP, AP50, AP75 and per-class AP, plus the chosen-minus-random difference and whether the comparison is
-fair (same epochs on both arms). It never trains and never writes into models/.
+of epochs it was trained for, mAP, AP50, AP75 and per-class AP, plus every method's difference from the random control and whether that
+comparison is fair (same epochs on both). It never trains and never writes into models/.
 Environment: HARDPICK_BATCH_SCALE as in the other stages. The last line printed is `@@metrics {json}`.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ import torch  # noqa: E402
 
 from hardsel import device as DV  # noqa: E402
 from hardsel import protocol as HP  # noqa: E402
+from hardsel.tasks.labels import compare  # noqa: E402
 
 CLASSES = ["pedestrian", "rider", "car", "truck", "bus", "train", "motorcycle", "bicycle", "traffic light", "traffic sign"]
 H, W = 720, 1280
@@ -128,11 +129,7 @@ def main(argv: list[str] | None = None) -> None:
         print(f"[eval] {arm}: epochs {r['epochs']}, mAP {r['mAP']:.4f}, AP50 {r['AP50']:.4f} on {len(ids)} test images", flush=True)
         del pred
         DV.empty_cache(DV.pick())
-    names = list(out["arms"])
-    if len(names) == 2:
-        x, y = out["arms"][names[0]], out["arms"][names[1]]
-        out["difference"] = {"first": names[0], "second": names[1], "mAP": round(x["mAP"] - y["mAP"], 4), "AP50": round(x["AP50"] - y["AP50"], 4),
-                             "same_epochs": x["epochs"] == y["epochs"]}
+    out.update(compare(out["arms"]))
     (ws / "evaluation").mkdir(exist_ok=True)
     tmp = ws / "evaluation" / "results.json.tmp"
     tmp.write_text(json.dumps(out, indent=1), encoding="utf-8")

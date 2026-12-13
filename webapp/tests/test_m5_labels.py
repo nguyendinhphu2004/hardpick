@@ -247,11 +247,11 @@ def test_the_stage_refuses_bad_requests_before_starting(client, tmp_path, fake_p
         r, _ = run_labels(client, pid, params)
         assert r.status_code == 409 and word in r.json()["detail"][0], params
     assert states(client, pid)["labels"]["state"] == "ready"
-    # trained models forbid labelling again
-    (ws / "models").mkdir()
-    (ws / "models" / "m.pt").write_text("x")
+    # a list with a trained model is never labeled again (its model was trained on those labels): nothing new to do
+    for arm in ("obj-cmt_14", "rnd-s0_14"):
+        (ws / "models" / arm).mkdir(parents=True)
     r, _ = run_labels(client, pid, {"source": "simulate", "path": str(f), "list": "obj-cmt_14"})
-    assert r.status_code == 409 and "trained" in r.json()["detail"][0]
+    assert r.status_code == 409 and "already has a trained model" in r.json()["detail"][0]
 
 
 @needs_ml

@@ -501,7 +501,7 @@ def _project_next(st: dict, man: dict, arms: dict, res: dict | None, ws) -> dict
         return {"key": "select", "title": "Select the images to label", "text": "Every method builds a locked list of the same size, plus random lists as the control.",
                 "action": "Open Run pipeline", "link": "/pipeline"}
     if state("labels") != "done":
-        return {"key": "labels", "title": "Label the chosen list and its random control", "text": "Export the package, have it labeled, and import the file. Both lists are labeled so the comparison is fair.",
+        return {"key": "labels", "title": "Label the chosen lists and the random control", "text": "Tick one or more methods, export the package, have it labeled, and import the file. A random list of the same size is labeled too, so every method is compared fairly.",
                 "action": "Open Labeling", "link": "/labeling"}
     t_have, t_all = PL.gt_covers(ws, "T")
     v_have, v_all = PL.gt_covers(ws, "V")
@@ -509,27 +509,31 @@ def _project_next(st: dict, man: dict, arms: dict, res: dict | None, ws) -> dict
         return {"key": "testlabels", "title": "Label the test and validation images", "text": f"{t_have} of {t_all} test and {v_have} of {v_all} validation images have labels. The models are scored on them.",
                 "action": "Open Labeling", "link": "/labeling"}
     if not arms or any(not v.get("epochs_done") for v in arms.values()):
-        return {"key": "train", "title": "Train both models", "text": "RF-DETR-M starts from COCO weights twice: once on the chosen list, once on its random control, with the same settings.",
+        return {"key": "train", "title": "Train the models", "text": "RF-DETR-M starts from COCO weights once per chosen list and once on the random control, one after another, with the same settings.",
                 "action": "Open Run pipeline", "link": "/pipeline"}
     if state("evaluate") != "done" or not res:
-        return {"key": "evaluate", "title": "Score both models on the test images", "text": "The result is out of date or missing." if res else "Evaluate gives each model its mAP on the locked test images.",
+        return {"key": "evaluate", "title": "Score the models on the test images", "text": "The result is out of date or missing." if res else "Evaluate gives each model its mAP on the locked test images.",
                 "action": "Open Run pipeline", "link": "/pipeline"}
     return {"key": "done", "title": "Every step is done", "text": "To trust the result, train for more epochs or label more images, then evaluate again.",
             "action": "See the result", "link": "/evaluate"}
 
 
 def _project_result(rows: list[dict], res: dict | None, arms: dict) -> dict | None:
-    """Chosen list against its random control, as measured on the test images. None before an evaluation."""
+    """Every chosen list against the random control, as measured on the test images, best first. None before an evaluation."""
     if not res:
         return None
-    pick = lambda want: next((r for r in rows if r["trained"] and (r["id"] == "rnd") == want), None)  # noqa: E731
-    chosen, ctrl = pick(False), pick(True)
-    if not chosen or not ctrl:
+    by = {r["list"]: r for r in rows}
+    cmp = PL.comparisons(res)
+    ctrl_name = res.get("control") or next((n for n in res["arms"] if n.startswith("rnd-s0")), None)
+    if not cmp or ctrl_name not in res["arms"]:
         return None
-    a, b = res["arms"][chosen["list"]], res["arms"][ctrl["list"]]
-    return {"chosen": {"name": chosen["name"], "list": chosen["list"], "map": round(a["mAP"] * 100, 2), "ap50": round(a["AP50"] * 100, 2), "epochs": a.get("epochs")},
-            "control": {"name": ctrl["name"], "list": ctrl["list"], "map": round(b["mAP"] * 100, 2), "ap50": round(b["AP50"] * 100, 2), "epochs": b.get("epochs")},
-            "delta": round((a["mAP"] - b["mAP"]) * 100, 2), "n_test": res["n_test_images"], "n_boxes": res["n_test_boxes"]}
+
+    def arm(n):
+        v = res["arms"][n]
+        return {"name": by[n]["name"] if n in by else n, "list": n, "map": round(v["mAP"] * 100, 2), "ap50": round(v["AP50"] * 100, 2), "epochs": v.get("epochs")}
+    methods = [{**arm(n), "delta": round(d["mAP"] * 100, 2), "fair": d["same_epochs"]} for n, d in cmp.items() if n in res["arms"]]
+    methods.sort(key=lambda m: -m["map"])
+    return {"methods": methods, "control": arm(ctrl_name), "n_test": res["n_test_images"], "n_boxes": res["n_test_boxes"]}
 
 
 def _project_overview():
@@ -567,17 +571,20 @@ def _project_overview():
         alerts.append({"level": "warn", "text": f"Only {len(sp['T'])} test images: a model's mAP moves by several points from run to run at this size, so small gaps mean nothing.", "link": "/labeling", "link_text": "Test labels"})
     best = next((r for r in rows if r["trained"]), None)
     chosen = next((r for r in rows if r["trained"] and r["id"] != "rnd"), None)
-    if res and ctrl and chosen:
+    n_methods = sum(1 for r in rows if r["trained"] and r["id"] != "rnd")
+    if res and ctrl and chosen and n_methods > 1:
+        alerts.append({"level": "info", "text": f"{n_methods} methods measured; the best, {chosen['name']}, scored {chosen['map']:.2f} mAP against random {ctrl['map']:.2f} on {res['n_test_images']} test images, one run each ({chosen['delta']:+.2f}). One run cannot show a real difference.", "link": "/evaluate", "link_text": "See the result"})
+    elif res and ctrl and chosen:
         alerts.append({"level": "info", "text": f"{chosen['name']} scored {chosen['map']:.2f} mAP against random {ctrl['map']:.2f} on {res['n_test_images']} test images, one run each ({chosen['delta']:+.2f}). One run cannot show a real difference.", "link": "/evaluate", "link_text": "See the result"})
     elif not n_models and man:
-        alerts.append({"level": "info", "text": "No model has been trained yet. Import labels for the list you chose, then train it and a random list of the same size.", "link": "/pipeline", "link_text": "Open Run pipeline"})
+        alerts.append({"level": "info", "text": "No model has been trained yet. Import labels for the methods you ticked, then train them and a random list of the same size.", "link": "/pipeline", "link_text": "Open Run pipeline"})
     elif n_models:
         alerts.append({"level": "info", "text": "Models are trained but not scored on the test images yet.", "link": "/pipeline", "link_text": "Open Run pipeline"})
     ep = max([int(v.get("epochs_done") or 0) for v in arms.values()] or [0])
     labelled = (ws / "labels" / "labels.parquet").exists()
     return {"kind": "project", "budget": budget, "next": _project_next(st, man, arms, res, ws), "result": _project_result(rows, res, arms),
             "labelled": labelled, "epochs": ep, "scored": scored,
-            "project": {"pool_total": len(sp["U"]), "available": len(sp["U"]), "test_set": len(sp["T"]), "val_set": len(sp["V"]), "models": n_models, "gpu_hours": gpu,
+            "project": {"pool_total": len(sp["U"]), "available": len(sp["U"]), "test_set": len(sp["T"]), "val_set": len(sp["V"]), "models": n_models, "models_total": len(arms), "gpu_hours": gpu,
                         "lists": len(man), "best": {"name": best["name"], "map": best["map"]} if best else {"name": "", "map": 0}},
             "experiments": rows[:8], "alerts": alerts, "hist": hist_info() if scored else None}
 
@@ -1163,17 +1170,22 @@ def labeling():
             row = st.loc[name]
             rows.append({"list": name, "name": R.METHODS[R.method_of(name)]["name"], "images": int(meta["n"]), "removed": len(removed & set(ids)),
                          "boxes": int(row.n_objects), "sha": meta["sha256"]})
-        return {"project": True, "budget": b, "rows": rows, "control": f"rnd-s0_{b}", "labels": _labels_index(w), "gt": (w.root / "gt" / "gt.parquet").exists(),
-                "gt_cover": {"V": PL.gt_covers(w.root, "V"), "T": PL.gt_covers(w.root, "T")}, "models": PL.models_exist(w.root)}
+        idx = _labels_index(w)
+        return {"project": True, "budget": b, "rows": rows, "control": f"rnd-s0_{b}", "labels": idx, "gt": (w.root / "gt" / "gt.parquet").exists(),
+                "gt_cover": {"V": PL.gt_covers(w.root, "V"), "T": PL.gt_covers(w.root, "T")}, "models": PL.models_exist(w.root),
+                "trained": PL.trained_lists(w.root), "labeled": list((idx or {}).get("lists") or {})}
     _need_bdd_view()
     return {"rows": _labeling_rows()}
 
 
-def _project_export(list_name: str, fmt: str, prefill: bool, agree: int = 3):
-    """What the labelers receive: the chosen list and its random control, minus the images the reviewer removed."""
+def _project_export(list_name, fmt: str, prefill: bool, agree: int = 3, with_control: bool = True):
+    """What the labelers receive: the chosen list(s) and their random control, minus the images the reviewer removed.
+    `list_name` is one name or several; the file is named after the first, or "package" for several."""
     import labels as LB
     w = R.ws()
-    ids_by = LB.package_ids(w.root, list_name, _removed())
+    ids_by = LB.package_ids(w.root, list_name, _removed(), with_control)
+    if not isinstance(list_name, str):
+        list_name = list_name[0] if len(list_name) == 1 else "package"
     if fmt == "txt":
         ids = list(dict.fromkeys(i for g in ids_by.values() for i in g))
         return Response("\n".join(ids) + "\n", media_type="text/plain", headers={"Content-Disposition": f"attachment; filename={list_name}_package.txt"})
@@ -1190,7 +1202,7 @@ def _project_export(list_name: str, fmt: str, prefill: bool, agree: int = 3):
         if prefill:
             o = R.objects()
             pf = o[o.n_present >= agree]
-        pack = LB.build_package(w.root, list_name, _removed(), pf, im)
+        pack = LB.build_package(w.root, list(ids_by), _removed(), pf, im, with_control=False)
         return JSONResponse(pack, headers={"Content-Disposition": f"attachment; filename={list_name}_package_coco.json"})
     raise HTTPException(404, "format must be txt, csv or json")
 
@@ -1254,12 +1266,43 @@ def reset_models(pid: str):
 
 @app.get("/api/evaluation")
 def evaluation_of_project():
-    """The measured result of a folder project: both models on its test images."""
+    """The measured result of a folder project: every model on its test images, and each method against the random control."""
     if not _is_project():
         raise HTTPException(404, "only folder projects have this")
     ws = R.ws().root
     arms = PL._arms_safe(ws)
-    return {"arms": {a: PL.arm_state(ws, a) for a in arms}, "results": PL.eval_results(ws), "gt": {"V": PL.gt_covers(ws, "V"), "T": PL.gt_covers(ws, "T")}}
+    res = PL.eval_results(ws)
+    names = {}
+    for a in arms:
+        try:
+            names[a] = R.METHODS[R.method_of(a)]["name"]
+        except Exception:  # noqa: BLE001 - an unknown list name is shown as it is
+            names[a] = a
+    return {"arms": {a: PL.arm_state(ws, a) for a in arms}, "names": names, "control": next((a for a in arms if a.startswith("rnd-s0")), None),
+            "results": res, "comparisons": PL.comparisons(res), "gt": {"V": PL.gt_covers(ws, "V"), "T": PL.gt_covers(ws, "T")}}
+
+
+@app.get("/api/package.{fmt}")
+def export_package(fmt: str, lists: str = "", prefill: int = 0, agree: int = 3):
+    """One package for several lists at once: the images of every list given (each once), and the random control unless it already
+    has a trained model (then its labels are kept and it is not sent again)."""
+    if not _is_project():
+        raise HTTPException(404, "only folder projects have this")
+    names = list(dict.fromkeys(x for x in lists.split(",") if x))
+    man = R.manifest()
+    bad = [n for n in names if n not in man]
+    if not names or bad:
+        raise HTTPException(404, f"unknown list: {', '.join(bad) or '(none given)'}")
+    import labels as LB
+    controls = {LB.control_list(n) for n in names if not n.startswith(LB.CONTROL)} | {n for n in names if n.startswith(LB.CONTROL)}
+    if len(controls) > 1:
+        raise HTTPException(409, "The lists have different sizes: a package holds lists of one size.")
+    ctrl = controls.pop()
+    trained = set(PL.trained_lists(R.ws().root))
+    send = [n for n in names if n not in trained and not n.startswith(LB.CONTROL)] + ([ctrl] if ctrl not in trained and ctrl in man else [])
+    if not send:
+        raise HTTPException(409, "Every one of these lists already has a trained model: there is nothing new to label.")
+    return _project_export(send, fmt, bool(prefill), min(max(agree, 1), 3), with_control=False)
 
 
 @app.get("/api/export/{list_name}.{fmt}")
@@ -1466,18 +1509,26 @@ def _project_findings():
         obj = next((r for r in tab if r["id"] == "obj-cmt"), None)
         if rnd and obj:
             headline.append(["What the lists contain", f"At {b} images, Object-concept coverage holds {obj['boxes']} committee objects ({obj['gt']:.1f} per image) against {rnd['boxes']} ({rnd['gt']:.1f} per image) for a random list, and {obj['night']:.0f}% dark images against {rnd['night']:.0f}%."])
-    if res and res.get("arms"):
+    cmp = PL.comparisons(res)
+    if res and res.get("arms") and cmp:
         arms = res["arms"]
-        names = list(arms)
-        a, b2 = arms[names[0]], arms[names[1]]
-        diff = res.get("difference", {})
-        headline.append(["Measured result", f"{names[0]} {a['mAP'] * 100:.2f} mAP and {names[1]} {b2['mAP'] * 100:.2f} mAP on {res['n_test_images']} test images, after {(str(a['epochs']) + (' epoch' if a['epochs'] == 1 else ' epochs') + ' each') if a['epochs'] == b2['epochs'] else str(a['epochs']) + ' and ' + str(b2['epochs']) + ' epochs'} (difference {diff.get('mAP', 0) * 100:+.2f})."])
+        ctrl = res.get("control") or next(n for n in arms if n.startswith("rnd-s0"))
+        c = arms[ctrl]
+        parts = [f"{m} {arms[m]['mAP'] * 100:.2f} mAP ({d['mAP'] * 100:+.2f})" for m, d in sorted(cmp.items(), key=lambda kv: -kv[1]["mAP"])]
+        eps = sorted({v["epochs"] for v in arms.values()})
+        headline.append(["Measured result", f"Against random {ctrl} at {c['mAP'] * 100:.2f} mAP on {res['n_test_images']} test images: " + "; ".join(parts)
+                         + f", after {eps[0]} epoch{'' if eps[0] == 1 else 's'} each." if len(eps) == 1 else
+                         f"Against random {ctrl} at {c['mAP'] * 100:.2f} mAP on {res['n_test_images']} test images: " + "; ".join(parts) + f", after {' to '.join(str(e) for e in (eps[0], eps[-1]))} epochs."])
+        big = max(abs(d["mAP"]) for d in cmp.values()) * 100
         wrong.append(["A chosen list should beat a random list", "Not shown by this run: one training run per list on a small test set cannot separate a real difference from noise. Re-run with more epochs and more images before trusting the sign."]
-                     if abs(diff.get("mAP", 0)) * 100 < 3 else ["A chosen list should beat a random list", f"The gap is {diff.get('mAP', 0) * 100:+.2f} mAP on one run each; repeat the run (another random list) before reading it as an effect."])
-        if not diff.get("same_epochs", True):
-            limits.append(["The two models trained for different numbers of epochs", "The comparison is unfair until both have the same count. Train the shorter one further."])
+                     if big < 3 else ["A chosen list should beat a random list", f"The largest gap is {big:.2f} mAP on one run each; repeat the run (another random list) before reading it as an effect."])
+        if len(cmp) > 1:
+            limits.append(["Several methods, one random list", "Every method is compared with the same random model, so a lucky or unlucky random run moves all the gaps together. Rank the methods by their own mAP, not only by the gap."])
+        unfair = [m for m, d in cmp.items() if not d["same_epochs"]]
+        if unfair:
+            limits.append(["Some models trained for a different number of epochs than the random one", f"{', '.join(unfair)}: the comparison is unfair until they have the same count. Train them to the same number."])
     else:
-        wrong.append(["Nothing was predicted in advance for this project", "There is no trained and scored model yet, so there is no result to judge. Train both lists, then evaluate."])
+        wrong.append(["Nothing was predicted in advance for this project", "There is no trained and scored model yet, so there is no result to judge. Train the lists, then evaluate."])
     limits += [
         ["One run per list", "No repeat seeds and no confidence interval: a single training run changes by several mAP points on its own."],
         ["Small test set", f"{len(sp['T'])} test images ({len(sp['V'])} for validation). Rare classes may have only a handful of boxes."],

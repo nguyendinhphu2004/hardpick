@@ -290,8 +290,6 @@ def _locked_reason(ws: Path, key: str) -> str:
     if key in ("committee", "score", "embed") and ((ws / "labels" / "labels.parquet").exists() or has("models")):
         return ("Locked: the lists were chosen from these scores and then labeled. Running it again would change the scores "
                 "under lists that can no longer change. Start a new project to score the pool again.")
-    if key == "labels" and has("models"):
-        return "Models were trained on these labels. Remove the trained models first (Run pipeline, Train model, Remove trained models); the labels stay."
     if key == "select" and (ws / "selections" / "manifest.json").exists():
         if (ws / "labels" / "labels.parquet").exists() or has("models"):  # an uploaded file waiting in labels/incoming does not lock them
             return "The lists are locked: labels were imported for them. Start a new project to select a different set."
@@ -336,8 +334,27 @@ def _select_outputs(ws: Path) -> list[Path]:
     return [ws / "selections" / "manifest.json", ws / "selections" / "stats.csv", *[ws / "selections" / f"{n}.txt" for n in names]]
 
 
+def trained_lists(ws: Path) -> list[str]:
+    """Lists that have a model folder: their labels are what the model was (or is being) trained on, so they stay as they are."""
+    d = ws / "models"
+    return sorted(x.name for x in d.iterdir() if x.is_dir() and x.name != "_images") if d.exists() else []
+
+
+def _wanted_lists(params) -> list:
+    """The methods asked for: `lists` (several), or `list` (one, as pages before several methods could be compared sent it)."""
+    v = params.get("lists")
+    if v is None:
+        v = [params["list"]] if params.get("list") else []
+    if isinstance(v, str):
+        v = [x for x in v.split(",") if x]
+    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+        raise Refused("The lists must be given by name.")
+    return list(dict.fromkeys(v))
+
+
 def _labels_params(p, ws, params) -> dict:
-    """source simulate|import, the file, and the chosen list (the random control of the same size is added)."""
+    """source simulate|import, the file, and the chosen lists. Every list is compared with the one random control of the same size, which
+    is added. Lists already trained stay in the comparison with the labels they were trained on (`keep`); the others are read from the file."""
     import labels as LB
     src = params.get("source")
     if src not in ("simulate", "import"):
@@ -345,28 +362,47 @@ def _labels_params(p, ws, params) -> dict:
     path = Path(str(params.get("path") or ""))
     if not str(params.get("path") or "") or not path.is_file():
         raise Refused("The labels file was not found. Upload it or give its full path.")
-    name = params.get("list")
+    names = _wanted_lists(params)
     mf = ws / "selections" / "manifest.json"
     lists = json.loads(mf.read_text(encoding="utf-8"))["lists"] if mf.exists() else {}
-    if name not in lists:
-        raise Refused("Choose one of the locked lists.")
-    if name.startswith("rnd-"):  # a random list compared with the random control says nothing about any method
-        raise Refused("A random list is the control, not a method: choose the list of a selection method.")
-    if LB.control_list(name) not in lists:
-        raise Refused(f"The random control list {LB.control_list(name)} is missing: select again.")
-    return {"source": src, "path": str(path), "list": name}
+    trained = [t for t in trained_lists(ws) if t in lists]
+    if not names and not trained:
+        raise Refused("Choose at least one selection method.")
+    for name in names:
+        if name not in lists:
+            raise Refused(f"{name} is not one of the locked lists.")
+        if name.startswith("rnd-"):  # a random list compared with the random control says nothing about any method
+            raise Refused("A random list is the control, not a method: choose the list of a selection method.")
+    methods = list(dict.fromkeys([*[t for t in trained if not t.startswith(LB.CONTROL)], *names]))  # a trained method stays in the comparison
+    if not methods:
+        raise Refused("Choose at least one selection method.")
+    controls = {LB.control_list(n) for n in methods}
+    if len(controls) > 1:
+        raise Refused("The chosen lists have different sizes. Choose lists of the same size: they share one random control.")
+    ctrl = controls.pop()
+    if ctrl not in lists:
+        raise Refused(f"The random control list {ctrl} is missing: select again.")
+    order = [n for n in lists if n in methods]  # the order of the manifest, so the same choice always gives the same arms
+    keep = [n for n in [*order, ctrl] if n in trained]
+    todo = [n for n in [*order, ctrl] if n not in trained]
+    if not todo:
+        raise Refused("Every chosen list already has a trained model, so there is nothing new to label. Tick another method to add it.")
+    return {"source": src, "path": str(path), "lists": order, "list": order[0], "import": todo, "keep": keep}
 
 
 def _labels_build(p, ws, params):
+    for k in ("train", "evaluate"):  # training reads the labels and makes the model folders that decide which lists are kept
+        j = _latest(p, k)
+        if j and j["state"] in J.ACTIVE:
+            raise Refused(f"{STAGES[k].label} is {j['state']}. Wait for it, or stop it, before importing labels.")
     q = _labels_params(p, ws, params)
-    if (ws / "models").exists() and any((ws / "models").iterdir()):
-        raise Refused(_locked_reason(ws, "labels"))
-    import labels as LB
     with P._LOCK:
         p["labels"] = q
         P.save()
-    return {"argv": _task("core", "labels", "--workspace", str(ws), "--mode", q["source"], "--path", q["path"],
-                           "--lists", ",".join([q["list"], LB.control_list(q["list"])])), "cwd": ws, "timeout_s": 3600}
+    argv = _task("core", "labels", "--workspace", str(ws), "--mode", q["source"], "--path", q["path"], "--lists", ",".join(q["import"]))
+    if q["keep"]:
+        argv += ["--keep", ",".join(q["keep"])]
+    return {"argv": argv, "cwd": ws, "timeout_s": 3600}
 
 
 def _labels_fp(p, ws):
@@ -492,7 +528,7 @@ def _select_facts(p, ws, job):
     n = pool_size(ws)
     b = next(iter(mf.values()))["budget"] if mf else 0
     return [("Images to label", f"{b:,} of {n:,}"), ("Lists locked", f"{len(mf)} (SHA-256 each)"), ("Methods", "random ×3, most objects, disagreement, uncertainty, diversity, hard-then-diverse, scene coverage, object concepts"),
-            ("Which one is labeled", "you choose on the Labeling page; it is trained against a random list of the same size"),
+            ("Which ones are labeled", "you tick them on the Labeling page; each is trained and compared with one random list of the same size"),
             ("Near-duplicates", "never in the same list")]
 
 
@@ -509,12 +545,13 @@ MAX_EPOCHS = 100
 
 
 def _arms(p: dict) -> list[str]:
-    """The two models: the chosen list, then its random control."""
+    """The models: one per chosen list, then the random control they are all compared with."""
     import labels as LB
     q = p.get("labels") or {}
-    if not q.get("list"):
+    methods = q.get("lists") or ([q["list"]] if q.get("list") else [])
+    if not methods:
         raise Refused("Import the labels first.")
-    return [q["list"], LB.control_list(q["list"])]
+    return [*methods, LB.control_list(methods[0])]
 
 
 def arm_state(ws: Path, arm: str) -> dict:
@@ -541,7 +578,8 @@ def gt_covers(ws: Path, split: str) -> tuple[int, int]:
 def train_options(p: dict, ws: Path) -> dict:
     arms = _arms(p)
     done = {a: int(arm_state(ws, a).get("epochs_done") or 0) for a in arms}
-    return {"train": {"min": 1, "max": MAX_EPOCHS, "default": max(1, min(done.values())) if done else 1, "arms": arms, "epochs_done": done,
+    # the default catches every model up with the furthest one, so a list added later is trained as long as the others
+    return {"train": {"min": 1, "max": MAX_EPOCHS, "default": max(1, max(done.values())) if done else 1, "arms": arms, "epochs_done": done,
                       "has_models": models_exist(ws), "val": gt_covers(ws, "V")}}
 
 
@@ -618,7 +656,7 @@ def _eval_build(p, ws, params):
 
 
 def _eval_fp(p, ws):
-    """What the numbers depend on: the epochs and weights of both models and the test labels."""
+    """What the numbers depend on: the epochs and weights of every model and the test labels."""
     parts = []
     for a in _arms_safe(ws):
         st = arm_state(ws, a)
@@ -642,10 +680,19 @@ def _eval_facts(p, ws, job):
     out = [("Test images", f"{r['n_test_images']:,} · {r['n_test_boxes']:,} boxes")]
     for arm, v in r["arms"].items():
         out.append((arm, f"mAP {v['mAP'] * 100:.1f} · AP50 {v['AP50'] * 100:.1f} · {v['epochs']} epoch{'s' if v['epochs'] != 1 else ''}"))
-    d = r.get("difference")
-    if d:
-        out.append(("Chosen minus random", f"{d['mAP'] * 100:+.1f} mAP" + ("" if d["same_epochs"] else " (different epochs: not a fair comparison)")))
+    for m, d in comparisons(r).items():
+        out.append((f"{m} minus random", f"{d['mAP'] * 100:+.1f} mAP" + ("" if d["same_epochs"] else " (different epochs: not a fair comparison)")))
     return out
+
+
+def comparisons(r: dict | None) -> dict:
+    """Each method against the random control, from a results file of any age (older ones hold only "difference", or nothing)."""
+    if not r or not r.get("arms"):
+        return {}
+    if r.get("vs_control") is not None:
+        return r["vs_control"]
+    import labels as LB
+    return LB.compare(r["arms"]).get("vs_control", {})
 
 
 def manifest_files(st: Stage, ws: Path) -> list[Path]:
@@ -697,13 +744,13 @@ STAGES: dict[str, Stage] = {s.key: s for s in [
           outputs=lambda ws: [ws / "embeddings" / "U_dinov2_vits14.npy", ws / "embeddings" / "U_objects_dinov2_vits14.npy"]),
     Stage("select", "Select images", "Builds a locked list for every method at once (8 methods, plus 2 more random draws), in seconds and with no labels. You pick which list to label later, on the Labeling page.", needs=("score", "embed"), where="GPU",
           build=_select_build, outputs=_select_outputs, fingerprint=_select_fp, options=budget_options, on_done=_select_done, env="k-means · env torchvision", facts=_select_facts),
-    Stage("labels", "Import labels", "Bring in the labelers' boxes for the chosen list and its random control, or simulate the labelers from a labelled COCO file.",
+    Stage("labels", "Import labels", "Bring in the labelers' boxes for the chosen lists and the one random control they are compared with, or simulate the labelers from a labelled COCO file. A list can be added later; lists already trained keep their labels.",
           needs=("select",), where="CPU", build=_labels_build, fingerprint=_labels_fp, on_done=_labels_done,
           outputs=lambda ws: [ws / "labels" / "labels.parquet", ws / "labels" / "index.json"], env="COCO JSON", facts=_labels_facts),
-    Stage("train", "Train model", "Train RF-DETR-M on the chosen list and on its random control, a few epochs at a time. Stop whenever you like; Resume continues from the last finished epoch.",
+    Stage("train", "Train model", "Train RF-DETR-M on each chosen list and on the random control, one after another, a few epochs at a time. A model that already has the epochs asked for is left alone. Stop whenever you like; Resume continues from the last finished epoch.",
           needs=("labels",), where="GPU", build=_train_build, outputs=_train_outputs, fingerprint=_train_fp, on_done=_train_done, options=train_options,
           env="RF-DETR-M · env rfdetr", facts=_train_facts),
-    Stage("evaluate", "Evaluate", "Measure both models on the locked test images and compare the chosen list with its random control.", needs=("train",), where="GPU",
+    Stage("evaluate", "Evaluate", "Measure every model on the locked test images and compare each chosen list with the random control.", needs=("train",), where="GPU",
           build=_eval_build, outputs=lambda ws: [ws / "evaluation" / "results.json"], fingerprint=_eval_fp, on_done=_train_done, env="COCO mAP · env rfdetr", facts=_eval_facts),
 ]}
 

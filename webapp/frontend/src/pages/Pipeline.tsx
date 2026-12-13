@@ -37,6 +37,7 @@ function actionLabel(s: Row): string {
     const e = Object.values(s.options?.train?.epochs_done ?? {})
     const some = e.some((n) => n > 0)
     if (s.state === 'done') return 'Train more'
+    if (some && e.some((n) => n === 0)) return 'Train the new ones' // a method was added after the others were trained
     if (some) return 'Resume'
     return rerun ? 'Train again' : 'Train'
   }
@@ -185,7 +186,7 @@ function Detail({ row: s, budget, setBudget, epochs, setEpochs, onReset, onClose
             <input className="field" type="number" style={{ width: 80, height: 28, textAlign: 'right' }} min={tr.min} max={tr.max} placeholder={String(tr.default)} value={epochs} onChange={(e) => setEpochs(e.target.value)} aria-label="Epochs per model" />
           </label>
           {tr.arms.map((a) => <KV key={a} k={a} v={`${tr.epochs_done[a] ?? 0} epoch${(tr.epochs_done[a] ?? 0) === 1 ? '' : 's'} done`} />)}
-          <div className="pl-note">The number is the total each model should reach. A model that already has that many is left alone, so "2" after a stop at 1 trains one more epoch, and the same number again does nothing. Stop saves every finished epoch; the one in progress is lost. Use the same number for both models when you compare them.</div>
+          <div className="pl-note">The number is the total each model should reach. A model that already has that many is left alone, so "2" after a stop at 1 trains one more epoch, and the same number again does nothing. Stop saves every finished epoch; the one in progress is lost. Keep the same number for every model when you compare them: the box starts at the furthest one, so a method added later catches up.</div>
         </Sec>
       )}
       {tr && !active && tr.has_models && (
@@ -196,7 +197,7 @@ function Detail({ row: s, budget, setBudget, epochs, setEpochs, onReset, onClose
         </Sec>
       )}
       {s.key === 'evaluate' && s.state !== 'locked' && (
-        <Sec><div className="pl-note">Both models are measured on the locked test images. The comparison is only fair when both have the same number of epochs; the result says so.</div></Sec>
+        <Sec><div className="pl-note">Every model is measured on the locked test images, and each method is compared with the random one. A comparison is only fair when both have the same number of epochs; the result says so.</div></Sec>
       )}
       {j && !active && (
         <Sec>
